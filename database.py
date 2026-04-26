@@ -35,7 +35,7 @@ class DatabaseManager:
             if os.path.exists(lock_file):
                 try:
                     os.remove(lock_file)
-                    print(f"已清理数据库锁文件: {os.path.basename(lock_file)}")
+                    print(f"已清理锁文件: {os.path.basename(lock_file)}")
                 except Exception as e:
                     print(f"无法清理锁文件 {lock_file}: {e}")
     
@@ -48,24 +48,25 @@ class DatabaseManager:
             self._connection = None
     
     def _connect(self):
-        max_retries = 3
+        max_retries = 10
         last_error = None
         
         for attempt in range(max_retries):
             try:
-                self._cleanup_lock_files()
+                self._force_cleanup_all()
                 
                 self._connection = sqlite3.connect(
                     DATABASE_PATH, 
                     check_same_thread=False,
-                    timeout=30.0
+                    timeout=60.0
                 )
                 self._connection.row_factory = sqlite3.Row
-                self._connection.isolation_level = None
                 
                 if not DatabaseManager._db_initialized:
-                    self._init_tables()
+                    self._init_tables_safe()
                     DatabaseManager._db_initialized = True
+                else:
+                    self._connection.isolation_level = None
                 
                 return
             except sqlite3.OperationalError as e:
@@ -75,6 +76,7 @@ class DatabaseManager:
                     if attempt < max_retries - 1:
                         print(f"数据库连接失败，正在重试... (第 {attempt + 1}/{max_retries} 次)")
                         self._close_connection()
+                        self._force_cleanup_all()
                         time.sleep(1.0)
                         continue
                 raise
@@ -84,6 +86,78 @@ class DatabaseManager:
                 raise
         
         raise last_error
+    
+    def _force_cleanup_all(self):
+        self._close_connection()
+        
+        import gc
+        gc.collect()
+        
+        self._cleanup_lock_files()
+    
+    def _init_tables_safe(self):
+        cursor = self._connection.cursor()
+        
+        cursor.execute('''
+        CREATE TABLE IF NOT EXISTS players (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            last_played TIMESTAMP
+        )
+        ''')
+        
+        cursor.execute('''
+        CREATE TABLE IF NOT EXISTS game_types (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            description TEXT,
+            is_active INTEGER DEFAULT 1
+        )
+        ''')
+        
+        cursor.execute('''
+        CREATE TABLE IF NOT EXISTS levels (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            game_type_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            difficulty TEXT DEFAULT 'medium',
+            data TEXT NOT NULL,
+            is_custom INTEGER DEFAULT 0,
+            creator_id INTEGER,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (game_type_id) REFERENCES game_types (id),
+            FOREIGN KEY (creator_id) REFERENCES players (id)
+        )
+        ''')
+        
+        cursor.execute('''
+        CREATE TABLE IF NOT EXISTS player_progress (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            player_id INTEGER NOT NULL,
+            level_id INTEGER NOT NULL,
+            best_time INTEGER,
+            best_score INTEGER,
+            is_completed INTEGER DEFAULT 0,
+            completed_at TIMESTAMP,
+            FOREIGN KEY (player_id) REFERENCES players (id),
+            FOREIGN KEY (level_id) REFERENCES levels (id),
+            UNIQUE(player_id, level_id)
+        )
+        ''')
+        
+        cursor.execute('''
+        CREATE TABLE IF NOT EXISTS settings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            key TEXT NOT NULL UNIQUE,
+            value TEXT
+        )
+        ''')
+        
+        self._init_game_types(cursor)
+        self._connection.commit()
+        
+        self._connection.isolation_level = None
     
     def _init_tables(self):
         cursor = self._connection.cursor()
@@ -311,12 +385,12 @@ class DatabaseManager:
                     cursor.execute(query, params)
             else:
                 cursor.execute('''
-                INSERT INTO player_progress 
-                (player_id, level_id, best_time, best_score, is_completed, completed_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-                ''', (player_id, level_id, time_spent, score, 
-                      1 if is_completed else 0, 
-                      datetime.now() if is_completed else None))
+                    INSERT INTO player_progress 
+                    (player_id, level_id, best_time, best_score, is_completed, completed_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ''', (player_id, level_id, time_spent, score, 
+                          1 if is_completed else 0, 
+                          datetime.now() if is_completed else None))
             
             self._connection.commit()
         except Exception:
@@ -327,12 +401,12 @@ class DatabaseManager:
         self._ensure_connected()
         cursor = self._connection.cursor()
         cursor.execute('''
-        SELECT pp.*, l.name as level_name, gt.name as game_type_name
-        FROM player_progress pp
-        JOIN levels l ON pp.level_id = l.id
-        JOIN game_types gt ON l.game_type_id = gt.id
-        WHERE pp.player_id = ?
-        ''', (player_id,))
+            SELECT pp.*, l.name as level_name, gt.name as game_type_name
+            FROM player_progress pp
+            JOIN levels l ON pp.level_id = l.id
+            JOIN game_types gt ON l.game_type_id = gt.id
+            WHERE pp.player_id = ?
+            ''', (player_id,))
         return [dict(row) for row in cursor.fetchall()]
     
     def close(self):
@@ -349,12 +423,29 @@ def _close_db():
 
 atexit.register(_close_db)
 
-_db = None
+_db_instance = None
 
 def get_db():
-    global _db
-    if _db is None:
-        _db = DatabaseManager()
-    return _db
+    global _db_instance
+    if _db_instance is None:
+        _db_instance = DatabaseManager()
+    return _db_instance
 
-db = get_db()
+def init_database():
+    db = get_db()
+    db._ensure_connected()
+    return db
+
+class _LazyDB:
+    def __getattr__(self, name):
+        db = get_db()
+        return getattr(db, name)
+    
+    def __setattr__(self, name, value):
+        if name.startswith('_'):
+            super().__setattr__(name, value)
+        else:
+            db = get_db()
+            setattr(db, name, value)
+
+db = _LazyDB()
