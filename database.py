@@ -324,7 +324,15 @@ class DatabaseManager:
             params.append(1 if is_custom else 0)
         
         cursor.execute(query, params)
-        return [dict(row) for row in cursor.fetchall()]
+        levels = []
+        for row in cursor.fetchall():
+            level = dict(row)
+            try:
+                level['data'] = json.loads(level['data'])
+            except (json.JSONDecodeError, TypeError):
+                pass
+            levels.append(level)
+        return levels
     
     def get_level(self, level_id: int) -> Optional[Dict]:
         self._ensure_connected()
