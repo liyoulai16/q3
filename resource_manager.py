@@ -83,18 +83,27 @@ class ResourceManager:
         try:
             if path and os.path.exists(path):
                 font = pygame.font.Font(path, size)
-            else:
-                font = pygame.font.Font(name, size)
+                self.fonts[font_key] = font
+                return font
+        except pygame.error:
+            pass
+        
+        try:
+            font = pygame.font.SysFont(name, size)
+            if font:
+                self.fonts[font_key] = font
+                return font
+        except pygame.error:
+            pass
+        
+        try:
+            default_font = pygame.font.get_default_font()
+            font = pygame.font.SysFont(default_font, size)
             self.fonts[font_key] = font
             return font
         except pygame.error as e:
-            try:
-                font = pygame.font.SysFont(name, size)
-                self.fonts[font_key] = font
-                return font
-            except pygame.error:
-                print(f"无法加载字体 {name}: {e}")
-                return None
+            print(f"无法加载字体 {name}: {e}")
+            return None
     
     def get_font(self, name: str, size: int) -> Optional[pygame.font.Font]:
         font_key = f"{name}_{size}"
@@ -102,22 +111,49 @@ class ResourceManager:
     
     def render_text(self, text: str, size: int, color: tuple, 
                     font_name: str = None, antialias: bool = True) -> Optional[pygame.Surface]:
-        if font_name is None:
-            chinese_fonts = ['microsoftyahei', 'msyh', 'simhei', 'simsun', 'kaiti', 'stkaiti']
-            for font in chinese_fonts:
+        font = None
+        
+        if font_name is not None:
+            font = self.load_font(font_name, size)
+        
+        if font is None:
+            chinese_fonts = [
+                'microsoftyahei',
+                'msyh',
+                'simhei', 
+                'simsun',
+                'kaiti',
+                'stkaiti',
+                'mingliu',
+                'pmingliu'
+            ]
+            
+            for font_candidate in chinese_fonts:
                 try:
-                    test_font = pygame.font.SysFont(font, size)
-                    if test_font:
-                        font_name = font
-                        break
+                    font = pygame.font.SysFont(font_candidate, size)
+                    if font:
+                        test_surface = font.render('中', antialias, color)
+                        if test_surface:
+                            font_key = f"{font_candidate}_{size}"
+                            self.fonts[font_key] = font
+                            break
                 except:
                     continue
-            if font_name is None:
-                font_name = pygame.font.get_default_font()
         
-        font = self.load_font(font_name, size)
+        if font is None:
+            try:
+                default_font = pygame.font.get_default_font()
+                font = pygame.font.SysFont(default_font, size)
+            except:
+                pass
+        
         if font:
-            return font.render(text, antialias, color)
+            try:
+                return font.render(text, antialias, color)
+            except Exception as e:
+                print(f"渲染文本失败: {e}")
+                return None
+        
         return None
     
     def unload_image(self, name: str):
