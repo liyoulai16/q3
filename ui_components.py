@@ -36,7 +36,7 @@ class Button(UIElement):
         self.hover_color = hover_color
         self.text_color = text_color
         self.font_size = font_size
-        self.is_hovered = False
+        self._is_hovered = False
         self.is_pressed = False
     
     def handle_event(self, event):
@@ -44,12 +44,12 @@ class Button(UIElement):
             return
         
         if event.type == pygame.MOUSEMOTION:
-            self.is_hovered = self.is_hovered()
+            self._is_hovered = super().is_hovered()
         elif event.type == pygame.MOUSEBUTTONDOWN:
-            if self.is_hovered():
+            if super().is_hovered():
                 self.is_pressed = True
         elif event.type == pygame.MOUSEBUTTONUP:
-            if self.is_pressed and self.is_hovered():
+            if self.is_pressed and super().is_hovered():
                 if self.on_click:
                     self.on_click()
             self.is_pressed = False
@@ -58,7 +58,7 @@ class Button(UIElement):
         if not self.visible:
             return
         
-        current_color = self.hover_color if self.is_hovered else self.color
+        current_color = self.hover_color if self._is_hovered else self.color
         
         pygame.draw.rect(screen, current_color, self.rect, border_radius=8)
         
