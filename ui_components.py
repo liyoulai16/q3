@@ -1,6 +1,6 @@
 import pygame
 from typing import Callable, Optional, Tuple
-from config import (BUTTON_COLOR, BUTTON_HOVER_COLOR, BUTTON_TEXT_COLOR, WHITE, BLACK)
+from config import (BUTTON_COLOR, BUTTON_HOVER_COLOR, BUTTON_TEXT_COLOR, WHITE, BLACK, DARK_GRAY)
 from resource_manager import resource_manager
 
 class UIElement:
