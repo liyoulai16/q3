@@ -35,3 +35,9 @@ DIFFICULTY_LEVELS = {
     'medium': '中等',
     'hard': '困难'
 }
+
+FONT_CONFIG = {
+    'debug': True,
+    'custom_font': None,
+    'custom_font_path': None,
+}
