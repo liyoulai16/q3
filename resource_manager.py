@@ -103,7 +103,17 @@ class ResourceManager:
     def render_text(self, text: str, size: int, color: tuple, 
                     font_name: str = None, antialias: bool = True) -> Optional[pygame.Surface]:
         if font_name is None:
-            font_name = pygame.font.get_default_font()
+            chinese_fonts = ['microsoftyahei', 'msyh', 'simhei', 'simsun', 'kaiti', 'stkaiti']
+            for font in chinese_fonts:
+                try:
+                    test_font = pygame.font.SysFont(font, size)
+                    if test_font:
+                        font_name = font
+                        break
+                except:
+                    continue
+            if font_name is None:
+                font_name = pygame.font.get_default_font()
         
         font = self.load_font(font_name, size)
         if font:
