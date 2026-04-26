@@ -4,10 +4,10 @@ from typing import Optional
 from config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS, WHITE
 from game_state import StateManager
 from resource_manager import resource_manager
-from database import db
 
 class GameEngine:
     _instance = None
+    _db = None
     
     def __new__(cls, *args, **kwargs):
         if cls._instance is None:
@@ -34,10 +34,19 @@ class GameEngine:
         self.current_player_id: Optional[int] = None
         self.current_level: Optional[dict] = None
         
-        self._init_defaults()
+        self._db_initialized = False
     
-    def _init_defaults(self):
-        self.current_player_id = db.create_player("默认玩家")
+    def _get_db(self):
+        if GameEngine._db is None:
+            from database import db
+            GameEngine._db = db
+        return GameEngine._db
+    
+    def _init_player(self):
+        if not self._db_initialized:
+            db = self._get_db()
+            self.current_player_id = db.create_player("默认玩家")
+            self._db_initialized = True
     
     def register_state(self, name: str, state):
         self.state_manager.register_state(name, state)
@@ -71,6 +80,8 @@ class GameEngine:
         pygame.display.flip()
     
     def run(self):
+        self._init_player()
+        
         last_time = pygame.time.get_ticks()
         
         while self.running:
@@ -94,7 +105,10 @@ class GameEngine:
     
     def quit(self):
         self.running = False
-        db.close()
+        
+        if GameEngine._db is not None:
+            GameEngine._db.close()
+        
         pygame.quit()
         sys.exit()
     
@@ -105,8 +119,8 @@ class GameEngine:
         self.current_level = level
     
     def save_progress(self, time_spent: int = None, score: int = None, is_completed: bool = False):
-        if self.current_player_id and self.current_level:
-            db.save_progress(
+        if self.current_player_id and self.current_level and GameEngine._db is not None:
+            GameEngine._db.save_progress(
                 self.current_player_id,
                 self.current_level['id'],
                 time_spent,
