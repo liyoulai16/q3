@@ -1,0 +1,63 @@
+import pygame
+import sys
+import os
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
+from game_engine import game_engine
+from states import MainMenu, GameSelect, LevelEditor, StatsScreen
+from games import SudokuGame, SlidingGame, MemoryGame, ConnectGame
+from level_manager import level_manager
+
+def main():
+    try:
+        main_menu = MainMenu(game_engine)
+        game_select = GameSelect(game_engine)
+        level_editor = LevelEditor(game_engine)
+        stats_screen = StatsScreen(game_engine)
+        
+        sudoku_game = SudokuGame(game_engine)
+        sliding_game = SlidingGame(game_engine)
+        memory_game = MemoryGame(game_engine)
+        connect_game = ConnectGame(game_engine)
+        
+        game_engine.register_state('menu', main_menu)
+        game_engine.register_state('game_select', game_select)
+        game_engine.register_state('level_editor', level_editor)
+        game_engine.register_state('stats', stats_screen)
+        game_engine.register_state('sudoku', sudoku_game)
+        game_engine.register_state('sliding', sliding_game)
+        game_engine.register_state('memory', memory_game)
+        game_engine.register_state('connect', connect_game)
+        
+        level_manager.ensure_default_levels()
+        
+        game_engine.change_state('menu')
+        
+        print("益智游戏平台已启动")
+        print(f"窗口大小: {SCREEN_WIDTH}x{SCREEN_HEIGHT}")
+        print(f"帧率: {FPS} FPS")
+        print("-" * 40)
+        print("游戏操作说明:")
+        print("数独: 点击格子后按数字键1-9输入")
+        print("滑动拼图: 点击数字或使用方向键移动")
+        print("记忆翻牌: 点击卡片翻牌配对")
+        print("连连看: 点击相同图案连接消除")
+        print("-" * 40)
+        
+        game_engine.run()
+        
+    except pygame.error as e:
+        print(f"Pygame 错误: {e}")
+        return 1
+    except Exception as e:
+        print(f"程序错误: {e}")
+        import traceback
+        traceback.print_exc()
+        return 1
+    
+    return 0
+
+if __name__ == '__main__':
+    sys.exit(main())

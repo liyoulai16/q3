@@ -1,0 +1,213 @@
+import pygame
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from game_base import GameBase
+from config import (SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, BLACK, GRAY, LIGHT_GRAY, 
+                    DARK_GRAY, BLUE, GREEN, RED, YELLOW)
+from resource_manager import resource_manager
+from game_engine import game_engine
+
+class ConnectGame(GameBase):
+    COLORS = [
+        (255, 99, 71),
+        (65, 105, 225),
+        (50, 205, 50),
+        (255, 215, 0),
+        (138, 43, 226),
+        (255, 165, 0),
+        (0, 191, 255),
+        (255, 105, 180),
+        (0, 255, 127),
+        (255, 69, 0),
+        (75, 0, 130),
+        (255, 127, 80)
+    ]
+    
+    def __init__(self, game_engine):
+        super().__init__(game_engine)
+        self.board = []
+        self.rows = 6
+        self.cols = 6
+        self.selected = None
+        self.removed = set()
+        self.cell_size = 60
+        self.board_offset_x = 0
+        self.board_offset_y = 0
+        self.pairs_remaining = 0
+        self.hint_path = []
+        self.hint_timer = 0
+        self.hint_duration = 2000
+    
+    def _load_level_data(self):
+        if game_engine.current_level:
+            level_data = game_engine.current_level.get('data', {})
+            self.board = level_data.get('board', [[0] * 6 for _ in range(6)])
+            self.rows = level_data.get('rows', 6)
+            self.cols = level_data.get('cols', 6)
+        else:
+            self.rows = 6
+            self.cols = 6
+            self.board = [[0] * self.cols for _ in range(self.rows)]
+        
+        self.board_offset_x = (SCREEN_WIDTH - self.cols * self.cell_size) // 2
+        self.board_offset_y = (SCREEN_HEIGHT - self.rows * self.cell_size) // 2
+        
+        self.selected = None
+        self.removed = set()
+        self.hint_path = []
+        self.hint_timer = 0
+        
+        self.pairs_remaining = 0
+        for row in range(self.rows):
+            for col in range(self.cols):
+                if self.board[row][col] != 0:
+                    self.pairs_remaining += 1
+        self.pairs_remaining //= 2
+    
+    def _handle_game_event(self, event):
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            mouse_pos = pygame.mouse.get_pos()
+            col = (mouse_pos[0] - self.board_offset_x) // self.cell_size
+            row = (mouse_pos[1] - self.board_offset_y) // self.cell_size
+            
+            if 0 <= row < self.rows and 0 <= col < self.cols:
+                self._click_cell(row, col)
+    
+    def _click_cell(self, row, col):
+        if (row, col) in self.removed:
+            return
+        
+        if self.board[row][col] == 0:
+            return
+        
+        if self.selected is None:
+            self.selected = (row, col)
+        else:
+            if self.selected == (row, col):
+                self.selected = None
+                return
+            
+            path = self._find_path(self.selected[0], self.selected[1], row, col)
+            
+            if path and self.board[self.selected[0]][self.selected[1]] == self.board[row][col]:
+                self.removed.add(self.selected)
+                self.removed.add((row, col))
+                self.board[self.selected[0]][self.selected[1]] = 0
+                self.board[row][col] = 0
+                self.pairs_remaining -= 1
+                self.score += 100
+                
+                self.hint_path = path
+                self.hint_timer = pygame.time.get_ticks()
+            
+            self.selected = None
+    
+    def _find_path(self, r1, c1, r2, c2):
+        if self._can_connect_direct(r1, c1, r2, c2):
+            return [(r1, c1), (r2, c2)]
+        
+        for r in range(-1, self.rows + 1):
+            if (self._is_empty_or_outside(r, c1) and 
+                self._can_connect_direct(r1, c1, r, c1) and
+                self._can_connect_direct(r, c1, r2, c2)):
+                return [(r1, c1), (r, c1), (r2, c2)]
+        
+        for c in range(-1, self.cols + 1):
+            if (self._is_empty_or_outside(r1, c) and 
+                self._can_connect_direct(r1, c1, r1, c) and
+                self._can_connect_direct(r1, c, r2, c2)):
+                return [(r1, c1), (r1, c), (r2, c2)]
+        
+        for r in range(-1, self.rows + 1):
+            for c in range(-1, self.cols + 1):
+                if (self._is_empty_or_outside(r, c) and
+                    self._can_connect_direct(r1, c1, r, c1) and
+                    self._can_connect_direct(r, c1, r, c) and
+                    self._can_connect_direct(r, c, r2, c2)):
+                    return [(r1, c1), (r, c1), (r, c), (r2, c2)]
+                
+                if (self._is_empty_or_outside(r, c) and
+                    self._can_connect_direct(r1, c1, r1, c) and
+                    self._can_connect_direct(r1, c, r, c) and
+                    self._can_connect_direct(r, c, r2, c2)):
+                    return [(r1, c1), (r1, c), (r, c), (r2, c2)]
+        
+        return None
+    
+    def _is_empty_or_outside(self, r, c):
+        if r < 0 or r >= self.rows or c < 0 or c >= self.cols:
+            return True
+        return self.board[r][c] == 0
+    
+    def _can_connect_direct(self, r1, c1, r2, c2):
+        if r1 == r2:
+            min_c, max_c = min(c1, c2), max(c1, c2)
+            for c in range(min_c + 1, max_c):
+                if not self._is_empty_or_outside(r1, c):
+                    return False
+            return True
+        
+        if c1 == c2:
+            min_r, max_r = min(r1, r2), max(r1, r2)
+            for r in range(min_r + 1, max_r):
+                if not self._is_empty_or_outside(r, c1):
+                    return False
+            return True
+        
+        return False
+    
+    def update(self, dt):
+        if self.hint_path and pygame.time.get_ticks() - self.hint_timer >= self.hint_duration:
+            self.hint_path = []
+        
+        super().update(dt)
+    
+    def _check_win(self) -> bool:
+        return self.pairs_remaining == 0
+    
+    def _render_board(self):
+        for row in range(self.rows):
+            for col in range(self.cols):
+                x = self.board_offset_x + col * self.cell_size
+                y = self.board_offset_y + row * self.cell_size
+                value = self.board[row][col]
+                
+                if value == 0:
+                    pygame.draw.rect(self.screen, LIGHT_GRAY, (x, y, self.cell_size, self.cell_size))
+                else:
+                    is_selected = self.selected == (row, col)
+                    color_idx = (value - 1) % len(self.COLORS)
+                    color = self.COLORS[color_idx]
+                    
+                    if is_selected:
+                        pygame.draw.rect(self.screen, YELLOW, (x, y, self.cell_size, self.cell_size), 3)
+                    
+                    pygame.draw.rect(self.screen, color, (x + 4, y + 4, self.cell_size - 8, self.cell_size - 8), border_radius=8)
+                    
+                    text = resource_manager.render_text(str(value), 28, WHITE)
+                    if text:
+                        text_rect = text.get_rect(center=(x + self.cell_size // 2, y + self.cell_size // 2))
+                        self.screen.blit(text, text_rect)
+                
+                pygame.draw.rect(self.screen, DARK_GRAY, (x, y, self.cell_size, self.cell_size), 1)
+        
+        if self.hint_path and len(self.hint_path) >= 2:
+            points = []
+            for r, c in self.hint_path:
+                x = self.board_offset_x + c * self.cell_size + self.cell_size // 2
+                y = self.board_offset_y + r * self.cell_size + self.cell_size // 2
+                points.append((x, y))
+            
+            if len(points) >= 2:
+                pygame.draw.lines(self.screen, GREEN, False, points, 4)
+        
+        pygame.draw.rect(self.screen, DARK_GRAY, 
+                        (self.board_offset_x, self.board_offset_y, 
+                         self.cols * self.cell_size, self.rows * self.cell_size), 3)
+        
+        remaining_text = resource_manager.render_text(f"剩余配对: {self.pairs_remaining}", 24, DARK_GRAY)
+        if remaining_text:
+            self.screen.blit(remaining_text, (self.board_offset_x, self.board_offset_y - 40))
