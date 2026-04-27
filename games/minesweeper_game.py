@@ -6,7 +6,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from game_base import GameBase
 from config import (SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, BLACK, GRAY, LIGHT_GRAY, 
-                    DARK_GRAY, BLUE, RED, GREEN, ACCENT_COLOR, BRIGHT_RED, PURE_RED)
+                    DARK_GRAY, BLUE, RED, GREEN, ACCENT_COLOR, BRIGHT_RED, PURE_RED,
+                    BG_TOP_COLOR, BG_BOTTOM_COLOR)
 from resource_manager import resource_manager
 from game_engine import game_engine
 
