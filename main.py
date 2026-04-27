@@ -33,14 +33,16 @@ def main():
         print("正在初始化游戏引擎...")
         
         from game_engine import GameEngine, game_engine
-        from states import MainMenu, GameSelect, GameHelp, StatsScreen
-        from games import SudokuGame, SlidingGame, MemoryGame, ConnectGame
+        from states import MainMenu, GameSelect, LevelSelect, GameHelp, StatsScreen
+        from games import SudokuGame, SlidingGame, MemoryGame, ConnectGame, MinesweeperGame
         from level_manager import level_manager
+        from database import db
         
         print("正在注册游戏状态...")
         
         main_menu = MainMenu(game_engine)
         game_select = GameSelect(game_engine)
+        level_select = LevelSelect(game_engine)
         game_help = GameHelp(game_engine)
         stats_screen = StatsScreen(game_engine)
         
@@ -48,17 +50,21 @@ def main():
         sliding_game = SlidingGame(game_engine)
         memory_game = MemoryGame(game_engine)
         connect_game = ConnectGame(game_engine)
+        minesweeper_game = MinesweeperGame(game_engine)
         
         game_engine.register_state('menu', main_menu)
         game_engine.register_state('game_select', game_select)
+        game_engine.register_state('level_select', level_select)
         game_engine.register_state('game_help', game_help)
         game_engine.register_state('stats', stats_screen)
         game_engine.register_state('sudoku', sudoku_game)
         game_engine.register_state('sliding', sliding_game)
         game_engine.register_state('memory', memory_game)
         game_engine.register_state('connect', connect_game)
+        game_engine.register_state('minesweeper', minesweeper_game)
         
         print("正在初始化关卡数据...")
+        db._ensure_game_types_exist()
         level_manager.ensure_default_levels()
         
         game_engine.change_state('menu')
@@ -73,6 +79,7 @@ def main():
         print("  滑动拼图: 点击数字或使用方向键移动")
         print("  记忆翻牌: 点击卡片翻牌配对")
         print("  连连看: 点击相同图案连接消除")
+        print("  扫雷: 左键点击揭开格子，右键标记地雷")
         print("=" * 50)
         
         game_engine.run()

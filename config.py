@@ -40,7 +40,8 @@ GAME_TYPES = {
     'sudoku': '数独',
     'sliding': '滑动拼图',
     'memory': '记忆翻牌',
-    'connect': '连连看'
+    'connect': '连连看',
+    'minesweeper': '扫雷'
 }
 
 DIFFICULTY_LEVELS = {
