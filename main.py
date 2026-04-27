@@ -33,7 +33,7 @@ def main():
         print("正在初始化游戏引擎...")
         
         from game_engine import GameEngine, game_engine
-        from states import MainMenu, GameSelect, LevelEditor, StatsScreen
+        from states import MainMenu, GameSelect, GameHelp, StatsScreen
         from games import SudokuGame, SlidingGame, MemoryGame, ConnectGame
         from level_manager import level_manager
         
@@ -41,7 +41,7 @@ def main():
         
         main_menu = MainMenu(game_engine)
         game_select = GameSelect(game_engine)
-        level_editor = LevelEditor(game_engine)
+        game_help = GameHelp(game_engine)
         stats_screen = StatsScreen(game_engine)
         
         sudoku_game = SudokuGame(game_engine)
@@ -51,7 +51,7 @@ def main():
         
         game_engine.register_state('menu', main_menu)
         game_engine.register_state('game_select', game_select)
-        game_engine.register_state('level_editor', level_editor)
+        game_engine.register_state('game_help', game_help)
         game_engine.register_state('stats', stats_screen)
         game_engine.register_state('sudoku', sudoku_game)
         game_engine.register_state('sliding', sliding_game)

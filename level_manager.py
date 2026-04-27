@@ -277,10 +277,15 @@ class LevelManager:
         return len(levels)
     
     def ensure_default_levels(self):
+        from config import LEVELS_PER_GAME
+        
         for game_type in GAME_TYPES.keys():
             levels = self.get_levels(game_type, is_custom=False)
-            if not levels:
-                for difficulty in DIFFICULTY_LEVELS.keys():
-                    self.generate_level(game_type, difficulty)
+            if len(levels) < LEVELS_PER_GAME:
+                difficulties = ['easy', 'medium', 'medium', 'hard', 'hard']
+                for i in range(len(levels), LEVELS_PER_GAME):
+                    difficulty = difficulties[i] if i < len(difficulties) else 'medium'
+                    level_name = f"{GAME_TYPES.get(game_type, '')} - 第{i+1}关"
+                    self.generate_level(game_type, difficulty, level_name)
 
 level_manager = LevelManager()

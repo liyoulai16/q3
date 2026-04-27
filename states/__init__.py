@@ -1,6 +1,6 @@
 from .main_menu import MainMenu
 from .game_select import GameSelect
-from .level_editor import LevelEditor
+from .game_help import GameHelp
 from .stats import StatsScreen
 
-__all__ = ['MainMenu', 'GameSelect', 'LevelEditor', 'StatsScreen']
+__all__ = ['MainMenu', 'GameSelect', 'GameHelp', 'StatsScreen']
