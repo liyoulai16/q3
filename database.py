@@ -159,6 +159,12 @@ class DatabaseManager:
         
         self._connection.isolation_level = None
     
+    def _ensure_game_types_exist(self):
+        self._ensure_connected()
+        cursor = self._connection.cursor()
+        self._init_game_types(cursor)
+        self._connection.commit()
+    
     def _init_tables(self):
         cursor = self._connection.cursor()
         
@@ -232,7 +238,8 @@ class DatabaseManager:
             ('sudoku', '经典数独游戏，填充数字1-9使每行每列不重复'),
             ('sliding', '滑动拼图游戏，将数字块按顺序排列'),
             ('memory', '记忆翻牌游戏，找出所有配对的卡片'),
-            ('connect', '连连看游戏，连接相同图案消除')
+            ('connect', '连连看游戏，连接相同图案消除'),
+            ('minesweeper', '经典扫雷游戏，左键揭开格子，右键标记地雷')
         ]
         
         for name, description in game_types:

@@ -218,6 +218,75 @@ class ConnectGameGenerator(LevelGenerator):
     def from_dict(self, data: Dict) -> Any:
         return data
 
+
+class MinesweeperGenerator(LevelGenerator):
+    def generate(self, difficulty: str = 'medium') -> Any:
+        import random
+        
+        configs = {
+            'easy': {'rows': 9, 'cols': 9, 'mines': 10},
+            'medium': {'rows': 12, 'cols': 12, 'mines': 25},
+            'hard': {'rows': 16, 'cols': 16, 'mines': 50}
+        }
+        
+        config = configs.get(difficulty, configs['medium'])
+        rows = config['rows']
+        cols = config['cols']
+        mine_count = config['mines']
+        
+        board = [[0 for _ in range(cols)] for _ in range(rows)]
+        revealed = [[False for _ in range(cols)] for _ in range(rows)]
+        flagged = [[False for _ in range(cols)] for _ in range(rows)]
+        
+        mine_positions = set()
+        while len(mine_positions) < mine_count:
+            r = random.randint(0, rows - 1)
+            c = random.randint(0, cols - 1)
+            mine_positions.add((r, c))
+        
+        for r, c in mine_positions:
+            board[r][c] = -1
+        
+        for r in range(rows):
+            for c in range(cols):
+                if board[r][c] == -1:
+                    continue
+                count = 0
+                for dr in [-1, 0, 1]:
+                    for dc in [-1, 0, 1]:
+                        if dr == 0 and dc == 0:
+                            continue
+                        nr, nc = r + dr, c + dc
+                        if 0 <= nr < rows and 0 <= nc < cols:
+                            if board[nr][nc] == -1:
+                                count += 1
+                board[r][c] = count
+        
+        return {
+            'board': board,
+            'revealed': revealed,
+            'flagged': flagged,
+            'rows': rows,
+            'cols': cols,
+            'mine_count': mine_count,
+            'flag_count': 0
+        }
+    
+    def validate(self, data: Any) -> bool:
+        if not isinstance(data, dict):
+            return False
+        required_keys = ['board', 'rows', 'cols', 'mine_count']
+        for key in required_keys:
+            if key not in data:
+                return False
+        return True
+    
+    def to_dict(self, data: Any) -> Dict:
+        return data
+    
+    def from_dict(self, data: Dict) -> Any:
+        return data
+
 class LevelManager:
     _instance = None
     
@@ -235,7 +304,8 @@ class LevelManager:
             'sudoku': SudokuGenerator(),
             'sliding': SlidingPuzzleGenerator(),
             'memory': MemoryGameGenerator(),
-            'connect': ConnectGameGenerator()
+            'connect': ConnectGameGenerator(),
+            'minesweeper': MinesweeperGenerator()
         }
     
     def get_generator(self, game_type: str) -> Optional[LevelGenerator]:
