@@ -65,13 +65,22 @@ class GameSelect(GameState):
             y = start_y + row * (button_height + button_spacing)
             
             is_selected = self.selected_game == game_key
-            button = Button(
-                x=x, y=y, width=button_width, height=button_height,
-                text=game_name, on_click=lambda g=game_key: self._on_game_click(g),
-                font_size=28,
-                color=ACCENT_COLOR if is_selected else None,
-                hover_color=(120, 160, 255) if is_selected else None
-            )
+            
+            if is_selected:
+                button = Button(
+                    x=x, y=y, width=button_width, height=button_height,
+                    text=game_name, on_click=lambda g=game_key: self._on_game_click(g),
+                    font_size=28,
+                    color=ACCENT_COLOR,
+                    hover_color=(120, 160, 255)
+                )
+            else:
+                button = Button(
+                    x=x, y=y, width=button_width, height=button_height,
+                    text=game_name, on_click=lambda g=game_key: self._on_game_click(g),
+                    font_size=28
+                )
+            
             self.game_buttons.append(button)
             self.ui_elements.append(button)
         
