@@ -2,7 +2,8 @@ import pygame
 from abc import ABC, abstractmethod
 from typing import Optional
 from game_state import GameState
-from config import (SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, BLACK, GRAY, BLUE, GREEN, RED)
+from config import (SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, BLACK, GRAY, BLUE, GREEN, RED,
+                    BG_TOP_COLOR, BG_BOTTOM_COLOR, ACCENT_COLOR)
 from ui_components import Button, Label
 from resource_manager import resource_manager
 from game_engine import game_engine
@@ -44,6 +45,13 @@ class GameBase(GameState, ABC):
             text="重新开始", on_click=self._on_restart_click
         )
         self.ui_elements.append(self.restart_button)
+        
+        self.menu_button = Button(
+            x=SCREEN_WIDTH // 2 - 80, y=SCREEN_HEIGHT // 2 + 60, width=160, height=50,
+            text="返回菜单", on_click=self._on_menu_click,
+            visible=False
+        )
+        self.ui_elements.append(self.menu_button)
     
     def _on_back_click(self):
         if self.elapsed_time > 0:
@@ -52,6 +60,11 @@ class GameBase(GameState, ABC):
     
     def _on_restart_click(self):
         self.reset_game()
+    
+    def _on_menu_click(self):
+        if self.elapsed_time > 0:
+            self._save_progress(is_completed=True)
+        self.game_engine.change_state('menu')
     
     def on_enter(self, previous_state: GameState = None):
         self.reset_game()
@@ -67,6 +80,7 @@ class GameBase(GameState, ABC):
         self.start_time = pygame.time.get_ticks()
         self.elapsed_time = 0
         self.selected_cell = None
+        self.menu_button.visible = False
         self._load_level_data()
     
     @abstractmethod
@@ -102,6 +116,7 @@ class GameBase(GameState, ABC):
     def _on_win(self):
         self.game_over = True
         self._save_progress(is_completed=True)
+        self.menu_button.visible = True
     
     def handle_event(self, event):
         for element in self.ui_elements:
@@ -132,7 +147,9 @@ class GameBase(GameState, ABC):
         pass
     
     def render(self):
-        self.screen.fill(WHITE)
+        resource_manager.draw_gradient_background(self.screen, BG_TOP_COLOR, BG_BOTTOM_COLOR)
+        
+        self._draw_game_background_decoration()
         
         self._render_board()
         
@@ -141,6 +158,24 @@ class GameBase(GameState, ABC):
         
         if self.game_over:
             self._render_game_over()
+    
+    def _draw_game_background_decoration(self):
+        import random
+        random.seed(24)
+        
+        for _ in range(10):
+            x = random.randint(0, SCREEN_WIDTH)
+            y = random.randint(0, SCREEN_HEIGHT)
+            size = random.randint(15, 40)
+            alpha = random.randint(8, 25)
+            
+            surface = pygame.Surface((size, size), pygame.SRCALPHA)
+            color_variation = random.choice([BG_TOP_COLOR, BG_BOTTOM_COLOR, ACCENT_COLOR])
+            pygame.draw.circle(surface, (*color_variation, alpha), (size // 2, size // 2), size // 2)
+            self.screen.blit(surface, (x, y))
+        
+        border_rect = pygame.Rect(15, 15, SCREEN_WIDTH - 30, SCREEN_HEIGHT - 30)
+        pygame.draw.rect(self.screen, (*ACCENT_COLOR, 40), border_rect, 2, border_radius=12)
     
     def _render_game_over(self):
         overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
@@ -161,10 +196,3 @@ class GameBase(GameState, ABC):
         if score_text:
             text_rect = score_text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + 10))
             self.screen.blit(score_text, text_rect)
-        
-        menu_button = Button(
-            x=SCREEN_WIDTH // 2 - 80, y=SCREEN_HEIGHT // 2 + 60, width=160, height=50,
-            text="返回菜单", on_click=lambda: self.game_engine.change_state('menu')
-        )
-        menu_button.render(self.screen)
-        menu_button.handle_event(pygame.event.Event(pygame.NOEVENT))

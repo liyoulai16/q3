@@ -2,8 +2,8 @@ import pygame
 import os
 import glob
 import sys
-from typing import Dict, Any, Optional, List
-from config import ASSETS_DIR, FONT_CONFIG
+from typing import Dict, Any, Optional, List, Tuple
+from config import ASSETS_DIR, FONT_CONFIG, SCREEN_WIDTH, SCREEN_HEIGHT
 
 
 class ResourceManager:
@@ -353,6 +353,54 @@ class ResourceManager:
         self.images.clear()
         self.sounds.clear()
         self.fonts.clear()
+    
+    def draw_gradient_background(self, screen: pygame.Surface, 
+                                   top_color: Tuple[int, int, int],
+                                   bottom_color: Tuple[int, int, int]):
+        for y in range(SCREEN_HEIGHT):
+            ratio = y / SCREEN_HEIGHT
+            r = int(top_color[0] + (bottom_color[0] - top_color[0]) * ratio)
+            g = int(top_color[1] + (bottom_color[1] - top_color[1]) * ratio)
+            b = int(top_color[2] + (bottom_color[2] - top_color[2]) * ratio)
+            pygame.draw.line(screen, (r, g, b), (0, y), (SCREEN_WIDTH, y))
+    
+    def draw_gradient_rect(self, screen: pygame.Surface, rect: pygame.Rect,
+                           top_color: Tuple[int, int, int],
+                           bottom_color: Tuple[int, int, int],
+                           border_radius: int = 0):
+        if border_radius > 0:
+            temp_surface = pygame.Surface((rect.width, rect.height), pygame.SRCALPHA)
+            for y in range(rect.height):
+                ratio = y / rect.height
+                r = int(top_color[0] + (bottom_color[0] - top_color[0]) * ratio)
+                g = int(top_color[1] + (bottom_color[1] - top_color[1]) * ratio)
+                b = int(top_color[2] + (bottom_color[2] - top_color[2]) * ratio)
+                pygame.draw.line(temp_surface, (r, g, b), (0, y), (rect.width, y))
+            
+            mask = pygame.Surface((rect.width, rect.height), pygame.SRCALPHA)
+            pygame.draw.rect(mask, (255, 255, 255, 255), (0, 0, rect.width, rect.height), border_radius=border_radius)
+            temp_surface.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+            screen.blit(temp_surface, rect.topleft)
+        else:
+            for y in range(rect.top, rect.bottom):
+                ratio = (y - rect.top) / rect.height
+                r = int(top_color[0] + (bottom_color[0] - top_color[0]) * ratio)
+                g = int(top_color[1] + (bottom_color[1] - top_color[1]) * ratio)
+                b = int(top_color[2] + (bottom_color[2] - top_color[2]) * ratio)
+                pygame.draw.line(screen, (r, g, b), (rect.left, y), (rect.right, y))
+    
+    def draw_shadow(self, screen: pygame.Surface, rect: pygame.Rect, 
+                    shadow_offset: Tuple[int, int] = (4, 4),
+                    shadow_color: Tuple[int, int, int, int] = (0, 0, 0, 30)):
+        shadow_rect = pygame.Rect(
+            rect.left + shadow_offset[0],
+            rect.top + shadow_offset[1],
+            rect.width,
+            rect.height
+        )
+        shadow_surface = pygame.Surface((shadow_rect.width, shadow_rect.height), pygame.SRCALPHA)
+        shadow_surface.fill(shadow_color)
+        screen.blit(shadow_surface, shadow_rect.topleft)
 
 
 resource_manager = ResourceManager()

@@ -6,7 +6,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from game_state import GameState
 from config import (SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, BLACK, GRAY, BLUE, 
-                    BUTTON_COLOR, BUTTON_HOVER_COLOR)
+                    BUTTON_COLOR, BUTTON_HOVER_COLOR, BG_TOP_COLOR, BG_BOTTOM_COLOR,
+                    ACCENT_COLOR)
 from ui_components import Button, Label
 from resource_manager import resource_manager
 from game_engine import game_engine
@@ -81,7 +82,9 @@ class MainMenu(GameState):
             element.update(dt)
     
     def render(self):
-        self.screen.fill(WHITE)
+        resource_manager.draw_gradient_background(self.screen, BG_TOP_COLOR, BG_BOTTOM_COLOR)
+        
+        self._draw_decorative_elements()
         
         for element in self.ui_elements:
             element.render(self.screen)
@@ -89,6 +92,24 @@ class MainMenu(GameState):
         version_text = resource_manager.render_text("v1.0.0", 16, GRAY)
         if version_text:
             self.screen.blit(version_text, (SCREEN_WIDTH - 80, SCREEN_HEIGHT - 30))
+    
+    def _draw_decorative_elements(self):
+        import random
+        random.seed(42)
+        
+        for _ in range(15):
+            x = random.randint(0, SCREEN_WIDTH)
+            y = random.randint(0, SCREEN_HEIGHT)
+            size = random.randint(20, 60)
+            alpha = random.randint(10, 40)
+            
+            surface = pygame.Surface((size, size), pygame.SRCALPHA)
+            color_variation = random.choice([BG_TOP_COLOR, BG_BOTTOM_COLOR, ACCENT_COLOR])
+            pygame.draw.circle(surface, (*color_variation, alpha), (size // 2, size // 2), size // 2)
+            self.screen.blit(surface, (x, y))
+        
+        border_rect = pygame.Rect(20, 20, SCREEN_WIDTH - 40, SCREEN_HEIGHT - 40)
+        pygame.draw.rect(self.screen, (*ACCENT_COLOR, 50), border_rect, 3, border_radius=15)
     
     def on_enter(self, previous_state: GameState = None):
         pass
