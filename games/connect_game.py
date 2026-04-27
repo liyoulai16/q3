@@ -1,12 +1,13 @@
 import pygame
 import os
 import sys
+import math
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from game_base import GameBase
 from config import (SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, BLACK, GRAY, LIGHT_GRAY, 
-                    DARK_GRAY, BLUE, GREEN, RED, YELLOW, HIGHLIGHT_CYAN, HIGHLIGHT_GREEN)
+                    DARK_GRAY, BLUE, GREEN, RED, YELLOW, BRIGHT_RED, PURE_RED)
 from resource_manager import resource_manager
 from game_engine import game_engine
 
@@ -21,10 +22,15 @@ class ConnectGame(GameBase):
         (0, 191, 255),
         (255, 105, 180),
         (0, 255, 127),
-        (255, 69, 0),
         (75, 0, 130),
-        (255, 127, 80)
+        (100, 149, 237),
+        (255, 215, 0)
     ]
+    
+    BREATHE_DURATION = 1500
+    RIPPLE_COUNT = 3
+    RIPPLE_INTERVAL = 300
+    RIPPLE_MAX_RADIUS = 50
     
     def __init__(self, game_engine):
         super().__init__(game_engine)
@@ -32,6 +38,8 @@ class ConnectGame(GameBase):
         self.rows = 6
         self.cols = 6
         self.selected = None
+        self.selected_start_time = 0
+        self.ripples = []
         self.removed = set()
         self.cell_size = 60
         self.board_offset_x = 0
@@ -85,9 +93,12 @@ class ConnectGame(GameBase):
         
         if self.selected is None:
             self.selected = (row, col)
+            self.selected_start_time = pygame.time.get_ticks()
+            self._start_ripple_effect(row, col)
         else:
             if self.selected == (row, col):
                 self.selected = None
+                self.ripples = []
                 return
             
             path = self._find_path(self.selected[0], self.selected[1], row, col)
@@ -104,6 +115,17 @@ class ConnectGame(GameBase):
                 self.hint_timer = pygame.time.get_ticks()
             
             self.selected = None
+            self.ripples = []
+    
+    def _start_ripple_effect(self, row, col):
+        self.ripples = []
+        for i in range(self.RIPPLE_COUNT):
+            self.ripples.append({
+                'row': row,
+                'col': col,
+                'start_time': pygame.time.get_ticks() + i * self.RIPPLE_INTERVAL,
+                'active': False
+            })
     
     def _find_path(self, r1, c1, r2, c2):
         if self._can_connect_direct(r1, c1, r2, c2):
@@ -163,12 +185,19 @@ class ConnectGame(GameBase):
         if self.hint_path and pygame.time.get_ticks() - self.hint_timer >= self.hint_duration:
             self.hint_path = []
         
+        current_time = pygame.time.get_ticks()
+        for ripple in self.ripples:
+            if not ripple['active'] and current_time >= ripple['start_time']:
+                ripple['active'] = True
+        
         super().update(dt)
     
     def _check_win(self) -> bool:
         return self.pairs_remaining == 0
     
     def _render_board(self):
+        current_time = pygame.time.get_ticks()
+        
         for row in range(self.rows):
             for col in range(self.cols):
                 x = self.board_offset_x + col * self.cell_size
@@ -182,18 +211,20 @@ class ConnectGame(GameBase):
                     color_idx = (value - 1) % len(self.COLORS)
                     color = self.COLORS[color_idx]
                     
-                    if is_selected:
-                        pygame.draw.rect(self.screen, HIGHLIGHT_CYAN, (x, y, self.cell_size, self.cell_size), 5)
-                        pygame.draw.rect(self.screen, HIGHLIGHT_GREEN, (x + 3, y + 3, self.cell_size - 6, self.cell_size - 6), 3, border_radius=8)
-                    
                     pygame.draw.rect(self.screen, color, (x + 4, y + 4, self.cell_size - 8, self.cell_size - 8), border_radius=8)
                     
                     text = resource_manager.render_text(str(value), 28, WHITE)
                     if text:
                         text_rect = text.get_rect(center=(x + self.cell_size // 2, y + self.cell_size // 2))
                         self.screen.blit(text, text_rect)
+                    
+                    if is_selected:
+                        self._draw_selected_effect(x, y, current_time)
                 
                 pygame.draw.rect(self.screen, DARK_GRAY, (x, y, self.cell_size, self.cell_size), 1)
+        
+        if self.selected:
+            self._draw_ripple_effect(current_time)
         
         if self.hint_path and len(self.hint_path) >= 2:
             points = []
@@ -212,3 +243,50 @@ class ConnectGame(GameBase):
         remaining_text = resource_manager.render_text(f"剩余配对: {self.pairs_remaining}", 24, DARK_GRAY)
         if remaining_text:
             self.screen.blit(remaining_text, (self.board_offset_x, self.board_offset_y - 40))
+    
+    def _draw_selected_effect(self, x, y, current_time):
+        elapsed = current_time - self.selected_start_time
+        breathe_phase = (elapsed % self.BREATHE_DURATION) / self.BREATHE_DURATION
+        breathe_alpha = abs(math.sin(breathe_phase * math.pi))
+        
+        border_width_min = 3
+        border_width_max = 7
+        border_width = int(border_width_min + (border_width_max - border_width_min) * breathe_alpha)
+        
+        alpha_min = 100
+        alpha_max = 255
+        alpha = int(alpha_min + (alpha_max - alpha_min) * breathe_alpha)
+        
+        border_surface = pygame.Surface((self.cell_size, self.cell_size), pygame.SRCALPHA)
+        pygame.draw.rect(border_surface, (*BRIGHT_RED, alpha), (0, 0, self.cell_size, self.cell_size), border_width, border_radius=8)
+        self.screen.blit(border_surface, (x, y))
+        
+        inner_border_surface = pygame.Surface((self.cell_size - 8, self.cell_size - 8), pygame.SRCALPHA)
+        inner_alpha = int(alpha * 0.6)
+        pygame.draw.rect(inner_border_surface, (*PURE_RED, inner_alpha), (0, 0, self.cell_size - 8, self.cell_size - 8), border_width // 2 + 1, border_radius=6)
+        self.screen.blit(inner_border_surface, (x + 4, y + 4))
+    
+    def _draw_ripple_effect(self, current_time):
+        if not self.selected:
+            return
+        
+        row, col = self.selected
+        center_x = self.board_offset_x + col * self.cell_size + self.cell_size // 2
+        center_y = self.board_offset_y + row * self.cell_size + self.cell_size // 2
+        
+        for ripple in self.ripples:
+            if not ripple['active']:
+                continue
+            
+            elapsed = current_time - ripple['start_time']
+            progress = elapsed / (self.RIPPLE_INTERVAL * self.RIPPLE_COUNT * 1.5)
+            
+            if progress > 1.0:
+                continue
+            
+            radius = int(self.cell_size // 2 + progress * self.RIPPLE_MAX_RADIUS)
+            alpha = int(200 * (1 - progress))
+            
+            ripple_surface = pygame.Surface((radius * 2 + 4, radius * 2 + 4), pygame.SRCALPHA)
+            pygame.draw.circle(ripple_surface, (*BRIGHT_RED, alpha), (radius + 2, radius + 2), radius, 3)
+            self.screen.blit(ripple_surface, (center_x - radius - 2, center_y - radius - 2))

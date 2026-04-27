@@ -51,7 +51,6 @@ class GameBase(GameState, ABC):
             text="返回菜单", on_click=self._on_menu_click,
             visible=False
         )
-        self.ui_elements.append(self.menu_button)
     
     def _on_back_click(self):
         if self.elapsed_time > 0:
@@ -122,6 +121,9 @@ class GameBase(GameState, ABC):
         for element in self.ui_elements:
             element.handle_event(event)
         
+        if self.menu_button.visible:
+            self.menu_button.handle_event(event)
+        
         if not self.game_over and not self.is_paused:
             self._handle_game_event(event)
     
@@ -134,6 +136,9 @@ class GameBase(GameState, ABC):
         
         for element in self.ui_elements:
             element.update(dt)
+        
+        if self.menu_button.visible:
+            self.menu_button.update(dt)
         
         if not self.game_over:
             if self._check_win():
@@ -196,3 +201,6 @@ class GameBase(GameState, ABC):
         if score_text:
             text_rect = score_text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + 10))
             self.screen.blit(score_text, text_rect)
+        
+        if self.menu_button.visible:
+            self.menu_button.render(self.screen)
