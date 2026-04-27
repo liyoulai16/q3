@@ -27,7 +27,7 @@ class MainMenu(GameState):
         
         subtitle_label = Label(
             x=SCREEN_WIDTH // 2 - 200, y=150, width=400, height=40,
-            text="多种益智玩法，自定义关卡", font_size=24
+            text="多种益智玩法，多关卡挑战", font_size=24
         )
         self.ui_elements.append(subtitle_label)
         
@@ -43,11 +43,11 @@ class MainMenu(GameState):
         )
         self.ui_elements.append(play_button)
         
-        editor_button = Button(
+        help_button = Button(
             x=button_x, y=button_start_y + button_spacing, width=button_width, height=button_height,
-            text="关卡编辑", on_click=self._on_editor_click, font_size=28
+            text="游戏说明", on_click=self._on_help_click, font_size=28
         )
-        self.ui_elements.append(editor_button)
+        self.ui_elements.append(help_button)
         
         stats_button = Button(
             x=button_x, y=button_start_y + 2 * button_spacing, width=button_width, height=button_height,
@@ -64,8 +64,8 @@ class MainMenu(GameState):
     def _on_play_click(self):
         self.game_engine.change_state('game_select')
     
-    def _on_editor_click(self):
-        self.game_engine.change_state('level_editor')
+    def _on_help_click(self):
+        self.game_engine.change_state('game_help')
     
     def _on_stats_click(self):
         self.game_engine.change_state('stats')

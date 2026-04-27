@@ -49,6 +49,8 @@ DIFFICULTY_LEVELS = {
     'hard': '困难'
 }
 
+LEVELS_PER_GAME = 5
+
 FONT_CONFIG = {
     'debug': True,
     'custom_font': None,
