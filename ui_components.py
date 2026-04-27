@@ -1,6 +1,7 @@
 import pygame
 from typing import Callable, Optional, Tuple
-from config import (BUTTON_COLOR, BUTTON_HOVER_COLOR, BUTTON_TEXT_COLOR, WHITE, BLACK, DARK_GRAY)
+from config import (BUTTON_COLOR, BUTTON_HOVER_COLOR, BUTTON_TEXT_COLOR, 
+                    WHITE, BLACK, DARK_GRAY, BUTTON_BORDER_COLOR, ACCENT_COLOR)
 from resource_manager import resource_manager
 
 class UIElement:
@@ -28,7 +29,8 @@ class Button(UIElement):
                  color: Tuple[int, int, int] = BUTTON_COLOR,
                  hover_color: Tuple[int, int, int] = BUTTON_HOVER_COLOR,
                  text_color: Tuple[int, int, int] = BUTTON_TEXT_COLOR,
-                 font_size: int = 24):
+                 font_size: int = 24,
+                 visible: bool = True):
         super().__init__(x, y, width, height)
         self.text = text
         self.on_click = on_click
@@ -38,6 +40,7 @@ class Button(UIElement):
         self.font_size = font_size
         self._is_hovered = False
         self.is_pressed = False
+        self.visible = visible
     
     def handle_event(self, event):
         if not self.visible or not self.enabled:
@@ -60,19 +63,42 @@ class Button(UIElement):
         
         current_color = self.hover_color if self._is_hovered else self.color
         
-        pygame.draw.rect(screen, current_color, self.rect, border_radius=8)
+        if not self.is_pressed:
+            resource_manager.draw_shadow(screen, self.rect, (3, 3), (0, 0, 0, 40))
+        
+        if self._is_hovered and not self.is_pressed:
+            glow_rect = self.rect.inflate(2, 2)
+            glow_surface = pygame.Surface((glow_rect.width, glow_rect.height), pygame.SRCALPHA)
+            pygame.draw.rect(glow_surface, (*ACCENT_COLOR, 80), (0, 0, glow_rect.width, glow_rect.height), border_radius=10)
+            screen.blit(glow_surface, glow_rect.topleft)
+        
+        draw_rect = self.rect.copy()
+        if self.is_pressed:
+            draw_rect.x += 2
+            draw_rect.y += 2
+        
+        pygame.draw.rect(screen, current_color, draw_rect, border_radius=8)
         
         if self.is_pressed:
-            pygame.draw.rect(screen, DARK_GRAY, self.rect, border_radius=8)
+            pressed_overlay = pygame.Surface((draw_rect.width, draw_rect.height), pygame.SRCALPHA)
+            pygame.draw.rect(pressed_overlay, (0, 0, 0, 50), (0, 0, draw_rect.width, draw_rect.height), border_radius=8)
+            screen.blit(pressed_overlay, draw_rect.topleft)
+        
+        highlight_rect = draw_rect.copy()
+        highlight_rect.height = draw_rect.height // 3
+        highlight_surface = pygame.Surface((highlight_rect.width, highlight_rect.height), pygame.SRCALPHA)
+        pygame.draw.rect(highlight_surface, (255, 255, 255, 40), (0, 0, highlight_rect.width, highlight_rect.height), 
+                        border_top_left_radius=8, border_top_right_radius=8)
+        screen.blit(highlight_surface, highlight_rect.topleft)
         
         text_surface = resource_manager.render_text(
             self.text, self.font_size, self.text_color
         )
         if text_surface:
-            text_rect = text_surface.get_rect(center=self.rect.center)
+            text_rect = text_surface.get_rect(center=draw_rect.center)
             screen.blit(text_surface, text_rect)
         
-        pygame.draw.rect(screen, BLACK, self.rect, 2, border_radius=8)
+        pygame.draw.rect(screen, BUTTON_BORDER_COLOR, draw_rect, 2, border_radius=8)
 
 class TextBox(UIElement):
     def __init__(self, x: int, y: int, width: int, height: int,

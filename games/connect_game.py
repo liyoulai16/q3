@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from game_base import GameBase
 from config import (SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, BLACK, GRAY, LIGHT_GRAY, 
-                    DARK_GRAY, BLUE, GREEN, RED, YELLOW)
+                    DARK_GRAY, BLUE, GREEN, RED, YELLOW, HIGHLIGHT_CYAN, HIGHLIGHT_GREEN)
 from resource_manager import resource_manager
 from game_engine import game_engine
 
@@ -183,7 +183,8 @@ class ConnectGame(GameBase):
                     color = self.COLORS[color_idx]
                     
                     if is_selected:
-                        pygame.draw.rect(self.screen, YELLOW, (x, y, self.cell_size, self.cell_size), 3)
+                        pygame.draw.rect(self.screen, HIGHLIGHT_CYAN, (x, y, self.cell_size, self.cell_size), 5)
+                        pygame.draw.rect(self.screen, HIGHLIGHT_GREEN, (x + 3, y + 3, self.cell_size - 6, self.cell_size - 6), 3, border_radius=8)
                     
                     pygame.draw.rect(self.screen, color, (x + 4, y + 4, self.cell_size - 8, self.cell_size - 8), border_radius=8)
                     

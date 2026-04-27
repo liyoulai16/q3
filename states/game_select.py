@@ -6,7 +6,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from game_state import GameState
 from config import (SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, BLACK, GRAY, BLUE, 
-                    GAME_TYPES, DIFFICULTY_LEVELS)
+                    GAME_TYPES, DIFFICULTY_LEVELS, BG_TOP_COLOR, BG_BOTTOM_COLOR,
+                    ACCENT_COLOR)
 from ui_components import Button, Label, Dropdown
 from resource_manager import resource_manager
 from game_engine import game_engine
@@ -111,7 +112,9 @@ class GameSelect(GameState):
             element.update(dt)
     
     def render(self):
-        self.screen.fill(WHITE)
+        resource_manager.draw_gradient_background(self.screen, BG_TOP_COLOR, BG_BOTTOM_COLOR)
+        
+        self._draw_decorative_elements()
         
         for element in self.ui_elements:
             element.render(self.screen)
@@ -133,6 +136,24 @@ class GameSelect(GameState):
                     text_rect = desc_text.get_rect(centerx=button.rect.centerx, 
                                                    y=button.rect.bottom + 5)
                     self.screen.blit(desc_text, text_rect)
+    
+    def _draw_decorative_elements(self):
+        import random
+        random.seed(36)
+        
+        for _ in range(12):
+            x = random.randint(0, SCREEN_WIDTH)
+            y = random.randint(0, SCREEN_HEIGHT)
+            size = random.randint(18, 45)
+            alpha = random.randint(10, 30)
+            
+            surface = pygame.Surface((size, size), pygame.SRCALPHA)
+            color_variation = random.choice([BG_TOP_COLOR, BG_BOTTOM_COLOR, ACCENT_COLOR])
+            pygame.draw.circle(surface, (*color_variation, alpha), (size // 2, size // 2), size // 2)
+            self.screen.blit(surface, (x, y))
+        
+        border_rect = pygame.Rect(18, 18, SCREEN_WIDTH - 36, SCREEN_HEIGHT - 36)
+        pygame.draw.rect(self.screen, (*ACCENT_COLOR, 45), border_rect, 2, border_radius=14)
     
     def on_enter(self, previous_state: GameState = None):
         level_manager.ensure_default_levels()
