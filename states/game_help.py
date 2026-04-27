@@ -148,14 +148,24 @@ class GameHelp(GameState):
             y = start_y
             
             is_selected = self.selected_game == game_key
-            button = Button(
-                x=x, y=y, width=button_width, height=button_height,
-                text=game_info['name'], 
-                on_click=lambda g=game_key: self._on_game_select(g),
-                font_size=24,
-                color=ACCENT_COLOR if is_selected else None,
-                hover_color=(120, 160, 255) if is_selected else None
-            )
+            
+            if is_selected:
+                button = Button(
+                    x=x, y=y, width=button_width, height=button_height,
+                    text=game_info['name'], 
+                    on_click=lambda g=game_key: self._on_game_select(g),
+                    font_size=24,
+                    color=ACCENT_COLOR,
+                    hover_color=(120, 160, 255)
+                )
+            else:
+                button = Button(
+                    x=x, y=y, width=button_width, height=button_height,
+                    text=game_info['name'], 
+                    on_click=lambda g=game_key: self._on_game_select(g),
+                    font_size=24
+                )
+            
             self.game_buttons.append(button)
             self.ui_elements.append(button)
         
