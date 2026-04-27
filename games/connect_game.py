@@ -195,14 +195,50 @@ class ConnectGame(GameBase):
     def _check_win(self) -> bool:
         return self.pairs_remaining == 0
     
+    def _get_hint(self):
+        available_cells = []
+        
+        for row in range(self.rows):
+            for col in range(self.cols):
+                if self.board[row][col] != 0:
+                    available_cells.append((row, col, self.board[row][col]))
+        
+        if len(available_cells) < 2:
+            return None
+        
+        for i in range(len(available_cells)):
+            r1, c1, val1 = available_cells[i]
+            for j in range(i + 1, len(available_cells)):
+                r2, c2, val2 = available_cells[j]
+                
+                if val1 == val2:
+                    path = self._find_path(r1, c1, r2, c2)
+                    if path:
+                        return {
+                            'type': 'connect_hint',
+                            'positions': [(r1, c1), (r2, c2)],
+                            'values': [val1, val2],
+                            'path': path
+                        }
+        
+        return None
+    
     def _render_board(self):
         current_time = pygame.time.get_ticks()
+        
+        hint_positions = []
+        hint_path = []
+        
+        if self.hint_active and self.hint_data:
+            hint_positions = self.hint_data.get('positions', [])
+            hint_path = self.hint_data.get('path', [])
         
         for row in range(self.rows):
             for col in range(self.cols):
                 x = self.board_offset_x + col * self.cell_size
                 y = self.board_offset_y + row * self.cell_size
                 value = self.board[row][col]
+                is_hint = (row, col) in hint_positions
                 
                 if value == 0:
                     pygame.draw.rect(self.screen, LIGHT_GRAY, (x, y, self.cell_size, self.cell_size))
@@ -210,6 +246,10 @@ class ConnectGame(GameBase):
                     is_selected = self.selected == (row, col)
                     color_idx = (value - 1) % len(self.COLORS)
                     color = self.COLORS[color_idx]
+                    
+                    if is_hint:
+                        hint_color = (255, 255, 150)
+                        pygame.draw.rect(self.screen, hint_color, (x, y, self.cell_size, self.cell_size))
                     
                     pygame.draw.rect(self.screen, color, (x + 4, y + 4, self.cell_size - 8, self.cell_size - 8), border_radius=8)
                     
@@ -222,19 +262,27 @@ class ConnectGame(GameBase):
                         self._draw_selected_effect(x, y, current_time)
                 
                 pygame.draw.rect(self.screen, DARK_GRAY, (x, y, self.cell_size, self.cell_size), 1)
+                
+                if is_hint and value != 0:
+                    hint_border = pygame.Surface((self.cell_size, self.cell_size), pygame.SRCALPHA)
+                    pygame.draw.rect(hint_border, (255, 165, 0, 200), 
+                                   (0, 0, self.cell_size, self.cell_size), 3, border_radius=8)
+                    self.screen.blit(hint_border, (x, y))
         
         if self.selected:
             self._draw_ripple_effect(current_time)
         
-        if self.hint_path and len(self.hint_path) >= 2:
+        display_path = self.hint_path if self.hint_path else hint_path
+        if display_path and len(display_path) >= 2:
             points = []
-            for r, c in self.hint_path:
+            for r, c in display_path:
                 x = self.board_offset_x + c * self.cell_size + self.cell_size // 2
                 y = self.board_offset_y + r * self.cell_size + self.cell_size // 2
                 points.append((x, y))
             
             if len(points) >= 2:
-                pygame.draw.lines(self.screen, GREEN, False, points, 4)
+                path_color = GREEN if self.hint_path else (255, 165, 0)
+                pygame.draw.lines(self.screen, path_color, False, points, 4)
         
         pygame.draw.rect(self.screen, DARK_GRAY, 
                         (self.board_offset_x, self.board_offset_y, 
