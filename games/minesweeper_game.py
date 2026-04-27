@@ -214,7 +214,53 @@ class MinesweeperGame(GameBase):
                     return False
         return True
     
+    def _get_hint(self):
+        safe_cells = []
+        
+        for row in range(self.rows):
+            for col in range(self.cols):
+                if not self.revealed[row][col] and not self.flagged[row][col]:
+                    if self.board[row][col] != -1:
+                        safe_cells.append((row, col))
+        
+        if not safe_cells:
+            return None
+        
+        for row, col in safe_cells:
+            revealed_neighbors = 0
+            for dr in [-1, 0, 1]:
+                for dc in [-1, 0, 1]:
+                    if dr == 0 and dc == 0:
+                        continue
+                    nr, nc = row + dr, col + dc
+                    if 0 <= nr < self.rows and 0 <= nc < self.cols:
+                        if self.revealed[nr][nc]:
+                            revealed_neighbors += 1
+            
+            if revealed_neighbors > 0:
+                return {
+                    'type': 'minesweeper_hint',
+                    'row': row,
+                    'col': col,
+                    'is_safe': True
+                }
+        
+        row, col = safe_cells[0]
+        return {
+            'type': 'minesweeper_hint',
+            'row': row,
+            'col': col,
+            'is_safe': True
+        }
+    
     def _render_board(self):
+        hint_row = -1
+        hint_col = -1
+        
+        if self.hint_active and self.hint_data:
+            hint_row = self.hint_data.get('row', -1)
+            hint_col = self.hint_data.get('col', -1)
+        
         for row in range(self.rows):
             for col in range(self.cols):
                 x = self.board_offset_x + col * self.cell_size
@@ -223,6 +269,7 @@ class MinesweeperGame(GameBase):
                 is_revealed = self.revealed[row][col]
                 is_flagged = self.flagged[row][col]
                 cell_value = self.board[row][col]
+                is_hint = row == hint_row and col == hint_col
                 
                 if is_revealed:
                     if cell_value == -1:
@@ -230,13 +277,29 @@ class MinesweeperGame(GameBase):
                     else:
                         pygame.draw.rect(self.screen, LIGHT_GRAY, (x, y, self.cell_size, self.cell_size))
                 else:
-                    pygame.draw.rect(self.screen, (180, 180, 180), (x, y, self.cell_size, self.cell_size))
+                    if is_hint:
+                        hint_color = (255, 255, 150)
+                        pygame.draw.rect(self.screen, hint_color, (x, y, self.cell_size, self.cell_size))
+                    else:
+                        pygame.draw.rect(self.screen, (180, 180, 180), (x, y, self.cell_size, self.cell_size))
                     
                     highlight_surface = pygame.Surface((self.cell_size, self.cell_size // 2), pygame.SRCALPHA)
                     pygame.draw.rect(highlight_surface, (255, 255, 255, 60), (0, 0, self.cell_size, self.cell_size // 2))
                     self.screen.blit(highlight_surface, (x, y))
                 
                 pygame.draw.rect(self.screen, DARK_GRAY, (x, y, self.cell_size, self.cell_size), 1)
+                
+                if is_hint and not is_revealed and not is_flagged:
+                    hint_border = pygame.Surface((self.cell_size, self.cell_size), pygame.SRCALPHA)
+                    pygame.draw.rect(hint_border, (255, 165, 0, 200), 
+                                   (0, 0, self.cell_size, self.cell_size), 3)
+                    self.screen.blit(hint_border, (x, y))
+                    
+                    question_text = resource_manager.render_text("?", self.cell_size // 2, (255, 165, 0))
+                    if question_text:
+                        question_text.set_alpha(150)
+                        text_rect = question_text.get_rect(center=(x + self.cell_size // 2, y + self.cell_size // 2))
+                        self.screen.blit(question_text, text_rect)
                 
                 if is_revealed:
                     if cell_value == -1:

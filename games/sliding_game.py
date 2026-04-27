@@ -130,13 +130,71 @@ class SlidingGame(GameBase):
                 return False
         return self.tiles[-1] == 0
     
+    def _get_hint(self):
+        empty_row = self.empty_pos // self.size
+        empty_col = self.empty_pos % self.size
+        
+        adjacent_positions = []
+        
+        if empty_row > 0:
+            adjacent_positions.append((empty_row - 1, empty_col, self.empty_pos - self.size))
+        if empty_row < self.size - 1:
+            adjacent_positions.append((empty_row + 1, empty_col, self.empty_pos + self.size))
+        if empty_col > 0:
+            adjacent_positions.append((empty_row, empty_col - 1, self.empty_pos - 1))
+        if empty_col < self.size - 1:
+            adjacent_positions.append((empty_row, empty_col + 1, self.empty_pos + 1))
+        
+        best_move = None
+        for row, col, pos in adjacent_positions:
+            tile = self.tiles[pos]
+            if tile == 0:
+                continue
+            
+            target_pos = tile - 1
+            if (target_pos // self.size, target_pos % self.size) == (empty_row, empty_col):
+                best_move = (row, col, pos, tile)
+                break
+        
+        if best_move:
+            return {
+                'type': 'sliding_hint',
+                'row': best_move[0],
+                'col': best_move[1],
+                'pos': best_move[2],
+                'tile': best_move[3]
+            }
+        
+        for row, col, pos in adjacent_positions:
+            tile = self.tiles[pos]
+            if tile != 0:
+                return {
+                    'type': 'sliding_hint',
+                    'row': row,
+                    'col': col,
+                    'pos': pos,
+                    'tile': tile
+                }
+        
+        return None
+    
     def _render_board(self):
+        hint_row = -1
+        hint_col = -1
+        hint_pos = -1
+        
+        if self.hint_active and self.hint_data:
+            hint_row = self.hint_data.get('row', -1)
+            hint_col = self.hint_data.get('col', -1)
+            hint_pos = self.hint_data.get('pos', -1)
+        
         for row in range(self.size):
             for col in range(self.size):
                 x = self.board_offset_x + col * self.cell_size
                 y = self.board_offset_y + row * self.cell_size
                 pos = row * self.size + col
                 tile = self.tiles[pos]
+                is_hint = row == hint_row and col == hint_col
                 
                 if tile == 0:
                     pygame.draw.rect(self.screen, LIGHT_GRAY, (x, y, self.cell_size, self.cell_size))
@@ -149,6 +207,12 @@ class SlidingGame(GameBase):
                     self._draw_tile(x, y, tile, color)
                 
                 pygame.draw.rect(self.screen, DARK_GRAY, (x, y, self.cell_size, self.cell_size), 1)
+                
+                if is_hint and tile != 0:
+                    hint_border = pygame.Surface((self.cell_size, self.cell_size), pygame.SRCALPHA)
+                    pygame.draw.rect(hint_border, (255, 165, 0, 200), 
+                                   (2, 2, self.cell_size - 4, self.cell_size - 4), 3, border_radius=8)
+                    self.screen.blit(hint_border, (x, y))
         
         if self.animating and self.animation_tile is not None:
             self._draw_animating_tile()

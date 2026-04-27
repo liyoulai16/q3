@@ -304,18 +304,59 @@ class ResourceManager:
         
         if font:
             try:
-                bg_color = (0, 0, 0) if color != (0, 0, 0) else (255, 255, 255)
-                try:
-                    surface = font.render(text, antialias, color, bg_color)
-                    surface.set_colorkey(bg_color)
-                    return surface
-                except:
-                    return font.render(text, antialias, color)
+                return self._render_text_high_quality(font, text, size, color, antialias)
             except Exception as e:
                 print(f"渲染文本 '{text}' 失败: {e}")
                 return None
         
         return None
+    
+    def _render_text_high_quality(self, font, text: str, size: int, color: tuple, antialias: bool) -> Optional[pygame.Surface]:
+        scale_factor = 2
+        large_size = size * scale_factor
+        
+        large_font = None
+        if hasattr(font, 'render'):
+            try:
+                large_font = pygame.font.Font(font.__dict__.get('_font_file', None), large_size)
+            except:
+                large_font = None
+        
+        if large_font is None:
+            try:
+                temp_size = large_size
+                if hasattr(font, 'get_height'):
+                    pass
+                large_font = pygame.font.Font(None, temp_size)
+            except:
+                pass
+        
+        render_font = large_font if large_font else font
+        render_scale = scale_factor if large_font else 1
+        
+        try:
+            alpha_color = (*color, 255) if len(color) == 3 else color
+            
+            text_surface = render_font.render(text, antialias, alpha_color)
+            if text_surface is None:
+                return None
+            
+            if render_scale > 1:
+                original_rect = text_surface.get_rect()
+                new_width = original_rect.width // render_scale
+                new_height = original_rect.height // render_scale
+                
+                if new_width > 0 and new_height > 0:
+                    text_surface = pygame.transform.smoothscale(text_surface, (new_width, new_height))
+            
+            return text_surface
+                
+        except Exception as e:
+            self._log(f"高质量渲染失败，使用备用方式: {e}")
+            try:
+                return font.render(text, antialias, color)
+            except:
+                return None
     
     def load_font(self, name: str, size: int) -> Optional[pygame.font.Font]:
         font_key = f"{name}_{size}" if name else f"default_{size}"

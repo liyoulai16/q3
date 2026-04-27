@@ -122,7 +122,39 @@ class MemoryGame(GameBase):
     def _check_win(self) -> bool:
         return all(self.matched)
     
+    def _get_hint(self):
+        card_pairs = {}
+        
+        for idx in range(len(self.cards)):
+            if not self.matched[idx]:
+                card_value = self.cards[idx]
+                if card_value not in card_pairs:
+                    card_pairs[card_value] = []
+                card_pairs[card_value].append(idx)
+        
+        for value, indices in card_pairs.items():
+            if len(indices) >= 2:
+                idx1, idx2 = indices[0], indices[1]
+                row1 = idx1 // self.cols
+                col1 = idx1 % self.cols
+                row2 = idx2 // self.cols
+                col2 = idx2 % self.cols
+                
+                return {
+                    'type': 'memory_hint',
+                    'indices': [idx1, idx2],
+                    'positions': [(row1, col1), (row2, col2)],
+                    'value': value
+                }
+        
+        return None
+    
     def _render_board(self):
+        hint_indices = []
+        
+        if self.hint_active and self.hint_data:
+            hint_indices = self.hint_data.get('indices', [])
+        
         for row in range(self.rows):
             for col in range(self.cols):
                 idx = row * self.cols + col
@@ -132,6 +164,7 @@ class MemoryGame(GameBase):
                 
                 x = self.board_offset_x + col * self.card_size
                 y = self.board_offset_y + row * self.card_size
+                is_hint = idx in hint_indices
                 
                 if self.matched[idx]:
                     pygame.draw.rect(self.screen, GREEN, (x + 2, y + 2, self.card_size - 4, self.card_size - 4), border_radius=8)
@@ -146,9 +179,19 @@ class MemoryGame(GameBase):
                         text_rect = text.get_rect(center=(x + self.card_size // 2, y + self.card_size // 2))
                         self.screen.blit(text, text_rect)
                 else:
-                    pygame.draw.rect(self.screen, GRAY, (x + 2, y + 2, self.card_size - 4, self.card_size - 4), border_radius=8)
+                    if is_hint:
+                        hint_color = (255, 255, 150)
+                        pygame.draw.rect(self.screen, hint_color, (x + 2, y + 2, self.card_size - 4, self.card_size - 4), border_radius=8)
+                    else:
+                        pygame.draw.rect(self.screen, GRAY, (x + 2, y + 2, self.card_size - 4, self.card_size - 4), border_radius=8)
                 
                 pygame.draw.rect(self.screen, DARK_GRAY, (x + 2, y + 2, self.card_size - 4, self.card_size - 4), 2, border_radius=8)
+                
+                if is_hint and not self.matched[idx] and not self.revealed[idx]:
+                    hint_border = pygame.Surface((self.card_size, self.card_size), pygame.SRCALPHA)
+                    pygame.draw.rect(hint_border, (255, 165, 0, 200), 
+                                   (2, 2, self.card_size - 4, self.card_size - 4), 3, border_radius=8)
+                    self.screen.blit(hint_border, (x, y))
         
         attempts_text = resource_manager.render_text(f"尝试次数: {self.attempts}", 24, DARK_GRAY)
         if attempts_text:

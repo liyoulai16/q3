@@ -26,9 +26,13 @@ class SudokuGame(GameBase):
     def _load_level_data(self):
         if game_engine.current_level:
             level_data = game_engine.current_level.get('data', {})
-            self.board = level_data.get('board', [[0] * 9 for _ in range(9)])
-            self.initial = level_data.get('initial', [[0] * 9 for _ in range(9)])
-            self.solution = level_data.get('solution', [[0] * 9 for _ in range(9)])
+            original_board = level_data.get('board', [[0] * 9 for _ in range(9)])
+            original_initial = level_data.get('initial', [[0] * 9 for _ in range(9)])
+            original_solution = level_data.get('solution', [[0] * 9 for _ in range(9)])
+            
+            self.board = [row[:] for row in original_board]
+            self.initial = [row[:] for row in original_initial]
+            self.solution = [row[:] for row in original_solution]
         else:
             self.board = [[0] * 9 for _ in range(9)]
             self.initial = [[0] * 9 for _ in range(9)]
@@ -102,7 +106,34 @@ class SudokuGame(GameBase):
                     return False
         return True
     
+    def _get_hint(self):
+        empty_cells = []
+        for row in range(9):
+            for col in range(9):
+                if self.board[row][col] == 0 and self.initial[row][col] == 0:
+                    empty_cells.append((row, col))
+        
+        if not empty_cells:
+            return None
+        
+        row, col = empty_cells[0]
+        return {
+            'type': 'sudoku_hint',
+            'row': row,
+            'col': col,
+            'value': self.solution[row][col]
+        }
+    
     def _render_board(self):
+        hint_row = -1
+        hint_col = -1
+        hint_value = 0
+        
+        if self.hint_active and self.hint_data:
+            hint_row = self.hint_data.get('row', -1)
+            hint_col = self.hint_data.get('col', -1)
+            hint_value = self.hint_data.get('value', 0)
+        
         for row in range(9):
             for col in range(9):
                 x = self.board_offset_x + col * self.cell_size
@@ -113,8 +144,11 @@ class SudokuGame(GameBase):
                 is_same_box = (row // 3 == self.selected_row // 3 and 
                               col // 3 == self.selected_col // 3) if self.selected_row >= 0 else False
                 is_error = (row, col) in self.error_cells
+                is_hint = row == hint_row and col == hint_col
                 
-                if is_error:
+                if is_hint:
+                    fill_color = (255, 255, 150)
+                elif is_error:
                     fill_color = (255, 200, 200)
                 elif is_selected:
                     fill_color = (200, 230, 255)
@@ -124,6 +158,12 @@ class SudokuGame(GameBase):
                     fill_color = WHITE
                 
                 pygame.draw.rect(self.screen, fill_color, (x, y, self.cell_size, self.cell_size))
+                
+                if is_hint:
+                    hint_border = pygame.Surface((self.cell_size, self.cell_size), pygame.SRCALPHA)
+                    pygame.draw.rect(hint_border, (255, 165, 0, 200), 
+                                   (0, 0, self.cell_size, self.cell_size), 3, border_radius=5)
+                    self.screen.blit(hint_border, (x, y))
                 
                 line_width = 1
                 if (row + 1) % 3 == 0:
@@ -145,6 +185,14 @@ class SudokuGame(GameBase):
                     if text:
                         text_rect = text.get_rect(center=(x + self.cell_size // 2, y + self.cell_size // 2))
                         self.screen.blit(text, text_rect)
+                elif is_hint and hint_value != 0:
+                    hint_text_surface = pygame.Surface((self.cell_size, self.cell_size), pygame.SRCALPHA)
+                    text = resource_manager.render_text(str(hint_value), 32, (255, 165, 0))
+                    if text:
+                        text.set_alpha(180)
+                        text_rect = text.get_rect(center=(self.cell_size // 2, self.cell_size // 2))
+                        hint_text_surface.blit(text, text_rect)
+                    self.screen.blit(hint_text_surface, (x, y))
         
         pygame.draw.rect(self.screen, DARK_GRAY, 
                         (self.board_offset_x, self.board_offset_y, 
