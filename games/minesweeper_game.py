@@ -169,7 +169,9 @@ class MinesweeperGame(GameBase):
         for element in self.ui_elements:
             if element in [self.custom_rows_input, self.custom_cols_input, 
                            self.custom_mines_input, self.custom_start_button, 
-                           self.custom_cancel_button, self.custom_error_label]:
+                           self.custom_cancel_button, self.custom_error_label,
+                           self.custom_rows_label, self.custom_cols_label, 
+                           self.custom_mines_label]:
                 element.visible = False
     
     def _on_custom_start_click(self):
