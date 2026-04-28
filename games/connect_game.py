@@ -27,9 +27,19 @@ class ConnectGame(GameBase):
         (255, 215, 0)
     ]
     
-    FRUITS = [
-        '🍎', '🍊', '🍋', '🍌', '🍉', '🍇',
-        '🍓', '🍒', '🍑', '🍍', '🥝', '🥭'
+    FRUIT_COLORS = [
+        {'bg': (220, 50, 50), 'name': 'apple'},
+        {'bg': (255, 140, 0), 'name': 'orange'},
+        {'bg': (255, 255, 50), 'name': 'lemon'},
+        {'bg': (255, 255, 100), 'name': 'banana'},
+        {'bg': (34, 139, 34), 'name': 'watermelon'},
+        {'bg': (128, 0, 128), 'name': 'grape'},
+        {'bg': (255, 36, 0), 'name': 'strawberry'},
+        {'bg': (220, 20, 60), 'name': 'cherry'},
+        {'bg': (255, 182, 193), 'name': 'peach'},
+        {'bg': (218, 165, 32), 'name': 'pineapple'},
+        {'bg': (85, 107, 47), 'name': 'kiwi'},
+        {'bg': (255, 165, 0), 'name': 'mango'}
     ]
     
     BREATHE_DURATION = 1500
@@ -258,13 +268,9 @@ class ConnectGame(GameBase):
                     
                     pygame.draw.rect(self.screen, color, (x + 4, y + 4, self.cell_size - 8, self.cell_size - 8), border_radius=8)
                     
-                    fruit_idx = (value - 1) % len(self.FRUITS)
-                    fruit_symbol = self.FRUITS[fruit_idx]
-                    
-                    text = resource_manager.render_text(fruit_symbol, 32, WHITE)
-                    if text:
-                        text_rect = text.get_rect(center=(x + self.cell_size // 2, y + self.cell_size // 2))
-                        self.screen.blit(text, text_rect)
+                    fruit_idx = (value - 1) % len(self.FRUIT_COLORS)
+                    fruit_info = self.FRUIT_COLORS[fruit_idx]
+                    self._draw_fruit(x + self.cell_size // 2, y + self.cell_size // 2, fruit_info['name'], self.cell_size - 16)
                     
                     if is_selected:
                         self._draw_selected_effect(x, y, current_time)
@@ -299,6 +305,124 @@ class ConnectGame(GameBase):
         remaining_text = resource_manager.render_text(f"剩余配对: {self.pairs_remaining}", 24, DARK_GRAY)
         if remaining_text:
             self.screen.blit(remaining_text, (self.board_offset_x, self.board_offset_y - 40))
+    
+    def _draw_fruit(self, cx, cy, fruit_name, size):
+        radius = size // 2
+        
+        if fruit_name == 'apple':
+            pygame.draw.circle(self.screen, (220, 50, 50), (cx, cy), radius)
+            pygame.draw.circle(self.screen, (34, 139, 34), (cx, cy - radius + 4), 4)
+            highlight_surface = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+            pygame.draw.circle(highlight_surface, (255, 255, 255, 60), (radius - 5, radius - 5), radius // 3)
+            self.screen.blit(highlight_surface, (cx - radius, cy - radius))
+        
+        elif fruit_name == 'orange':
+            pygame.draw.circle(self.screen, (255, 140, 0), (cx, cy), radius)
+            pygame.draw.circle(self.screen, (34, 139, 34), (cx, cy - radius + 4), 4)
+            pygame.draw.circle(self.screen, (255, 165, 0), (cx, cy), radius - 5)
+            highlight_surface = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+            pygame.draw.circle(highlight_surface, (255, 255, 255, 50), (radius - 5, radius - 5), radius // 3)
+            self.screen.blit(highlight_surface, (cx - radius, cy - radius))
+        
+        elif fruit_name == 'lemon':
+            pygame.draw.ellipse(self.screen, (255, 255, 50), (cx - radius, cy - radius * 3 // 4, radius * 2, radius * 3 // 2))
+            pygame.draw.circle(self.screen, (34, 139, 34), (cx, cy - radius // 2), 3)
+            highlight_surface = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+            pygame.draw.ellipse(highlight_surface, (255, 255, 255, 60), (radius - 5, radius - 5, radius // 2, radius // 2))
+            self.screen.blit(highlight_surface, (cx - radius, cy - radius))
+        
+        elif fruit_name == 'banana':
+            banana_color = (255, 255, 100)
+            points = []
+            for i in range(20):
+                angle = math.pi * i / 19
+                x = cx + int(math.cos(angle) * radius)
+                y = cy + int(math.sin(angle) * radius * 0.6)
+                points.append((x, y))
+            pygame.draw.polygon(self.screen, banana_color, points)
+            pygame.draw.polygon(self.screen, (50, 50, 50), [(cx - radius, cy), (cx - radius + 5, cy - 3), (cx - radius + 5, cy + 3)])
+            pygame.draw.circle(self.screen, (0, 0, 0), (cx + radius, cy), 3)
+        
+        elif fruit_name == 'watermelon':
+            pygame.draw.ellipse(self.screen, (34, 139, 34), (cx - radius, cy - radius // 2, radius * 2, radius))
+            pygame.draw.ellipse(self.screen, (255, 50, 50), (cx - radius + 3, cy - radius // 2 + 3, radius * 2 - 6, radius - 6))
+            pygame.draw.ellipse(self.screen, (255, 200, 200), (cx - radius + 6, cy - radius // 2 + 6, radius * 2 - 12, radius - 12))
+            seed_positions = [(0, -5), (8, 2), (-8, 2), (4, 8), (-4, 8), (12, -2), (-12, -2)]
+            for sx, sy in seed_positions:
+                pygame.draw.ellipse(self.screen, (0, 0, 0), (cx + sx - 2, cy + sy - 3, 4, 6))
+        
+        elif fruit_name == 'grape':
+            grape_color = (128, 0, 128)
+            light_grape = (180, 100, 180)
+            positions = [
+                (0, -radius // 2),
+                (-radius // 2, -radius // 4), (radius // 2, -radius // 4),
+                (-radius * 3 // 4, radius // 4), (0, radius // 4), (radius * 3 // 4, radius // 4),
+                (-radius // 2, radius * 3 // 4), (radius // 2, radius * 3 // 4)
+            ]
+            for i, (gx, gy) in enumerate(positions):
+                color = light_grape if i in [0, 3, 5] else grape_color
+                pygame.draw.circle(self.screen, color, (cx + gx, cy + gy), radius // 3)
+                pygame.draw.circle(self.screen, (34, 139, 34), (cx, cy - radius + 5), 4)
+        
+        elif fruit_name == 'strawberry':
+            pygame.draw.polygon(self.screen, (255, 36, 0), [
+                (cx, cy - radius),
+                (cx - radius, cy + radius // 2),
+                (cx - radius // 2, cy + radius),
+                (cx + radius // 2, cy + radius),
+                (cx + radius, cy + radius // 2)
+            ])
+            pygame.draw.rect(self.screen, (34, 139, 34), (cx - radius // 3, cy - radius - 6, radius * 2 // 3, 8))
+            seed_positions = [(0, -radius // 3), (-radius // 3, 0), (radius // 3, 0), (0, radius // 3), (-radius // 4, radius // 6), (radius // 4, radius // 6)]
+            for sx, sy in seed_positions:
+                pygame.draw.ellipse(self.screen, (255, 255, 150), (cx + sx - 2, cy + sy - 1, 4, 2))
+        
+        elif fruit_name == 'cherry':
+            pygame.draw.circle(self.screen, (220, 20, 60), (cx - radius // 2, cy + 2), radius // 2)
+            pygame.draw.circle(self.screen, (220, 20, 60), (cx + radius // 2, cy + 2), radius // 2)
+            pygame.draw.line(self.screen, (139, 69, 19), (cx - radius // 2, cy - radius // 2 + 2), (cx - 2, cy - radius + 2), 3)
+            pygame.draw.line(self.screen, (139, 69, 19), (cx + radius // 2, cy - radius // 2 + 2), (cx + 2, cy - radius + 2), 3)
+            highlight_surface = pygame.Surface((radius, radius), pygame.SRCALPHA)
+            pygame.draw.circle(highlight_surface, (255, 255, 255, 80), (radius // 3, radius // 3), radius // 5)
+            self.screen.blit(highlight_surface, (cx - radius, cy - radius // 2))
+            self.screen.blit(highlight_surface, (cx, cy - radius // 2))
+        
+        elif fruit_name == 'peach':
+            pygame.draw.circle(self.screen, (255, 182, 193), (cx, cy), radius)
+            pygame.draw.ellipse(self.screen, (255, 100, 100), (cx + radius // 4, cy - radius // 4, radius // 2, radius // 2))
+            pygame.draw.ellipse(self.screen, (34, 139, 34), (cx - 4, cy - radius + 2, 8, 6))
+            highlight_surface = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+            pygame.draw.circle(highlight_surface, (255, 255, 255, 60), (radius - 5, radius - 5), radius // 3)
+            self.screen.blit(highlight_surface, (cx - radius, cy - radius))
+        
+        elif fruit_name == 'pineapple':
+            pygame.draw.ellipse(self.screen, (218, 165, 32), (cx - radius // 2, cy - radius, radius, radius * 2))
+            pygame.draw.rect(self.screen, (34, 139, 34), (cx - radius // 3, cy - radius - 10, radius * 2 // 3, 12))
+            for i in range(5):
+                for j in range(3):
+                    px = cx - radius // 3 + i * (radius // 3)
+                    py = cy - radius * 3 // 4 + j * (radius * 2 // 3)
+                    pygame.draw.ellipse(self.screen, (180, 140, 20), (px - 3, py - 2, 6, 4))
+        
+        elif fruit_name == 'kiwi':
+            pygame.draw.circle(self.screen, (85, 107, 47), (cx, cy), radius)
+            pygame.draw.circle(self.screen, (144, 238, 144), (cx, cy), radius - 4)
+            pygame.draw.circle(self.screen, (255, 255, 255), (cx, cy), radius - 8)
+            for i in range(12):
+                angle = math.pi * 2 * i / 12
+                x = cx + int(math.cos(angle) * (radius - 12))
+                y = cy + int(math.sin(angle) * (radius - 12))
+                pygame.draw.ellipse(self.screen, (0, 0, 0), (x - 1, y - 1, 2, 2))
+        
+        elif fruit_name == 'mango':
+            pygame.draw.ellipse(self.screen, (255, 165, 0), (cx - radius, cy - radius * 3 // 4, radius * 2, radius * 3 // 2))
+            pygame.draw.ellipse(self.screen, (255, 200, 50), (cx - radius + 3, cy - radius * 3 // 4 + 3, radius * 2 - 6, radius * 3 // 2 - 6))
+            pygame.draw.ellipse(self.screen, (255, 100, 50), (cx - radius // 2, cy + radius // 4, radius, radius // 2))
+            pygame.draw.ellipse(self.screen, (34, 139, 34), (cx - 3, cy - radius * 3 // 4 - 4, 6, 8))
+            highlight_surface = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+            pygame.draw.ellipse(highlight_surface, (255, 255, 255, 50), (radius - 5, radius - 5, radius // 2, radius // 3))
+            self.screen.blit(highlight_surface, (cx - radius, cy - radius))
     
     def _draw_selected_effect(self, x, y, current_time):
         elapsed = current_time - self.selected_start_time
