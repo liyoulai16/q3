@@ -41,6 +41,11 @@ class Button(UIElement):
         self._is_hovered = False
         self.is_pressed = False
         self.visible = visible
+        
+        self._hover_progress = 0.0
+        self._hover_speed = 8.0
+        self._glow_pulse = 0.0
+        self._pulse_speed = 3.0
     
     def handle_event(self, event):
         if not self.visible or not self.enabled:
@@ -57,25 +62,74 @@ class Button(UIElement):
                     self.on_click()
             self.is_pressed = False
     
+    def update(self, dt):
+        target_progress = 1.0 if self._is_hovered and not self.is_pressed else 0.0
+        delta = (target_progress - self._hover_progress) * self._hover_speed * dt / 1000.0
+        self._hover_progress += delta
+        
+        self._glow_pulse += self._pulse_speed * dt / 1000.0
+        if self._glow_pulse > 6.283:
+            self._glow_pulse = 0.0
+    
+    def _lerp_color(self, color1: Tuple[int, int, int], color2: Tuple[int, int, int], t: float) -> Tuple[int, int, int]:
+        t = max(0.0, min(1.0, t))
+        return (
+            int(color1[0] + (color2[0] - color1[0]) * t),
+            int(color1[1] + (color2[1] - color1[1]) * t),
+            int(color1[2] + (color2[2] - color1[2]) * t)
+        )
+    
     def render(self, screen: pygame.Surface):
         if not self.visible:
             return
         
-        current_color = self.hover_color if self._is_hovered else self.color
+        import math
         
-        if not self.is_pressed:
-            resource_manager.draw_shadow(screen, self.rect, (3, 3), (0, 0, 0, 40))
+        progress = self._hover_progress
         
-        if self._is_hovered and not self.is_pressed:
-            glow_rect = self.rect.inflate(2, 2)
-            glow_surface = pygame.Surface((glow_rect.width, glow_rect.height), pygame.SRCALPHA)
-            pygame.draw.rect(glow_surface, (*ACCENT_COLOR, 80), (0, 0, glow_rect.width, glow_rect.height), border_radius=10)
-            screen.blit(glow_surface, glow_rect.topleft)
+        current_color = self._lerp_color(self.color, self.hover_color, progress)
         
-        draw_rect = self.rect.copy()
+        scale_factor = 1.0 + progress * 0.03
+        scaled_width = int(self.rect.width * scale_factor)
+        scaled_height = int(self.rect.height * scale_factor)
+        offset_x = (scaled_width - self.rect.width) // 2
+        offset_y = (scaled_height - self.rect.height) // 2
+        
+        draw_rect = pygame.Rect(
+            self.rect.x - offset_x,
+            self.rect.y - offset_y,
+            scaled_width,
+            scaled_height
+        )
+        
         if self.is_pressed:
             draw_rect.x += 2
             draw_rect.y += 2
+        
+        if not self.is_pressed:
+            shadow_offset = (3 + int(progress * 2), 3 + int(progress * 2))
+            shadow_alpha = int(40 + progress * 30)
+            resource_manager.draw_shadow(screen, draw_rect, shadow_offset, (0, 0, 0, shadow_alpha))
+        
+        if progress > 0.01 and not self.is_pressed:
+            pulse_intensity = (math.sin(self._glow_pulse) + 1) / 2
+            glow_size = int(4 + progress * 6 + pulse_intensity * 3)
+            glow_alpha = int(60 + progress * 60 + pulse_intensity * 30)
+            
+            glow_rect = draw_rect.inflate(glow_size * 2, glow_size * 2)
+            glow_surface = pygame.Surface((glow_rect.width, glow_rect.height), pygame.SRCALPHA)
+            
+            for i in range(glow_size, 0, -1):
+                layer_alpha = int(glow_alpha * (i / glow_size) * 0.3)
+                layer_rect = pygame.Rect(
+                    glow_size - i,
+                    glow_size - i,
+                    glow_rect.width - 2 * (glow_size - i),
+                    glow_rect.height - 2 * (glow_size - i)
+                )
+                pygame.draw.rect(glow_surface, (*ACCENT_COLOR, layer_alpha), layer_rect, border_radius=10 + i)
+            
+            screen.blit(glow_surface, glow_rect.topleft)
         
         pygame.draw.rect(screen, current_color, draw_rect, border_radius=8)
         
@@ -84,19 +138,29 @@ class Button(UIElement):
             pygame.draw.rect(pressed_overlay, (0, 0, 0, 50), (0, 0, draw_rect.width, draw_rect.height), border_radius=8)
             screen.blit(pressed_overlay, draw_rect.topleft)
         
+        highlight_alpha = int(40 + progress * 20)
         highlight_rect = draw_rect.copy()
         highlight_rect.height = draw_rect.height // 3
         highlight_surface = pygame.Surface((highlight_rect.width, highlight_rect.height), pygame.SRCALPHA)
-        pygame.draw.rect(highlight_surface, (255, 255, 255, 40), (0, 0, highlight_rect.width, highlight_rect.height), 
+        pygame.draw.rect(highlight_surface, (255, 255, 255, highlight_alpha), (0, 0, highlight_rect.width, highlight_rect.height), 
                         border_top_left_radius=8, border_top_right_radius=8)
         screen.blit(highlight_surface, highlight_rect.topleft)
         
+        text_scale = 1.0 + progress * 0.05
+        text_font_size = int(self.font_size * text_scale)
+        
         text_surface = resource_manager.render_text(
-            self.text, self.font_size, self.text_color
+            self.text, text_font_size, self.text_color
         )
         if text_surface:
             text_rect = text_surface.get_rect(center=draw_rect.center)
             screen.blit(text_surface, text_rect)
+        
+        border_alpha = int(progress * 80)
+        if border_alpha > 0:
+            border_overlay = pygame.Surface((draw_rect.width, draw_rect.height), pygame.SRCALPHA)
+            pygame.draw.rect(border_overlay, (*ACCENT_COLOR, border_alpha), (0, 0, draw_rect.width, draw_rect.height), 2, border_radius=8)
+            screen.blit(border_overlay, draw_rect.topleft)
         
         pygame.draw.rect(screen, BUTTON_BORDER_COLOR, draw_rect, 2, border_radius=8)
 

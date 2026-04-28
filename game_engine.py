@@ -4,6 +4,7 @@ from typing import Optional
 from config import SCREEN_WIDTH, SCREEN_HEIGHT, FPS, WHITE
 from game_state import StateManager
 from resource_manager import resource_manager
+from particles import particle_system
 
 class GameEngine:
     _instance = None
@@ -36,6 +37,8 @@ class GameEngine:
         self.custom_config: Optional[dict] = None
         
         self._db_initialized = False
+        
+        particle_system.spawn_initial_particles()
     
     def _get_db(self):
         if GameEngine._db is None:
@@ -72,6 +75,7 @@ class GameEngine:
         pass
     
     def update(self, dt):
+        particle_system.update(dt)
         if not self.paused:
             self.state_manager.update(dt)
     
