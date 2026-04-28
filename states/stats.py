@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from game_state import GameState
 from config import (SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, BLACK, GRAY, DARK_GRAY, BLUE, 
-                    GAME_TYPES)
+                    GAME_TYPES, BG_TOP_COLOR, BG_BOTTOM_COLOR)
 from ui_components import Button, Label
 from resource_manager import resource_manager
 from game_engine import game_engine
@@ -53,7 +53,7 @@ class StatsScreen(GameState):
             element.update(dt)
     
     def render(self):
-        self.screen.fill(WHITE)
+        resource_manager.draw_gradient_background(self.screen, BG_TOP_COLOR, BG_BOTTOM_COLOR)
         
         for element in self.ui_elements:
             element.render(self.screen)
