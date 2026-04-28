@@ -239,7 +239,9 @@ class DatabaseManager:
             ('sliding', '滑动拼图游戏，将数字块按顺序排列'),
             ('memory', '记忆翻牌游戏，找出所有配对的卡片'),
             ('connect', '连连看游戏，连接相同图案消除'),
-            ('minesweeper', '经典扫雷游戏，左键揭开格子，右键标记地雷')
+            ('minesweeper', '经典扫雷游戏，左键揭开格子，右键标记地雷'),
+            ('snake', '经典贪吃蛇游戏，方向键控制蛇移动吃苹果'),
+            ('sokoban', '推箱子游戏，将所有箱子推到目标位置')
         ]
         
         for name, description in game_types:

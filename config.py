@@ -25,6 +25,7 @@ HIGHLIGHT_ORANGE = (255, 165, 0)
 HIGHLIGHT_CYAN = (0, 255, 255)
 HIGHLIGHT_PINK = (255, 105, 180)
 HIGHLIGHT_GREEN = (50, 205, 50)
+BROWN = (139, 69, 19)
 
 BUTTON_COLOR = (70, 130, 180)
 BUTTON_HOVER_COLOR = (100, 160, 210)
@@ -42,7 +43,9 @@ GAME_TYPES = {
     'sliding': '滑动拼图',
     'memory': '记忆翻牌',
     'connect': '连连看',
-    'minesweeper': '扫雷'
+    'minesweeper': '扫雷',
+    'snake': '贪吃蛇',
+    'sokoban': '推箱子'
 }
 
 DIFFICULTY_LEVELS = {

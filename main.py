@@ -34,7 +34,7 @@ def main():
         
         from game_engine import GameEngine, game_engine
         from states import MainMenu, GameSelect, LevelSelect, GameHelp, StatsScreen
-        from games import SudokuGame, SlidingGame, MemoryGame, ConnectGame, MinesweeperGame
+        from games import SudokuGame, SlidingGame, MemoryGame, ConnectGame, MinesweeperGame, SnakeGame, SokobanGame
         from level_manager import level_manager
         from database import db
         
@@ -51,6 +51,8 @@ def main():
         memory_game = MemoryGame(game_engine)
         connect_game = ConnectGame(game_engine)
         minesweeper_game = MinesweeperGame(game_engine)
+        snake_game = SnakeGame(game_engine)
+        sokoban_game = SokobanGame(game_engine)
         
         game_engine.register_state('menu', main_menu)
         game_engine.register_state('game_select', game_select)
@@ -62,6 +64,8 @@ def main():
         game_engine.register_state('memory', memory_game)
         game_engine.register_state('connect', connect_game)
         game_engine.register_state('minesweeper', minesweeper_game)
+        game_engine.register_state('snake', snake_game)
+        game_engine.register_state('sokoban', sokoban_game)
         
         print("正在初始化关卡数据...")
         db._ensure_game_types_exist()
@@ -80,6 +84,8 @@ def main():
         print("  记忆翻牌: 点击卡片翻牌配对")
         print("  连连看: 点击相同图案连接消除")
         print("  扫雷: 左键点击揭开格子，右键标记地雷")
+        print("  贪吃蛇: 方向键或WASD控制蛇的移动")
+        print("  推箱子: 方向键或WASD移动，Ctrl+Z撤销")
         print("=" * 50)
         
         game_engine.run()

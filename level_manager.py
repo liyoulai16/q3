@@ -287,6 +287,165 @@ class MinesweeperGenerator(LevelGenerator):
     def from_dict(self, data: Dict) -> Any:
         return data
 
+
+class SnakeGenerator(LevelGenerator):
+    def generate(self, difficulty: str = 'medium') -> Any:
+        configs = {
+            'easy': {'board_width': 20, 'board_height': 15, 'target_apples': 5, 'difficulty': 'easy'},
+            'medium': {'board_width': 25, 'board_height': 20, 'target_apples': 10, 'difficulty': 'medium'},
+            'hard': {'board_width': 30, 'board_height': 22, 'target_apples': 15, 'difficulty': 'hard'}
+        }
+        
+        config = configs.get(difficulty, configs['medium'])
+        
+        return {
+            'board_width': config['board_width'],
+            'board_height': config['board_height'],
+            'target_apples': config['target_apples'],
+            'difficulty': config['difficulty']
+        }
+    
+    def validate(self, data: Any) -> bool:
+        if not isinstance(data, dict):
+            return False
+        required_keys = ['board_width', 'board_height', 'target_apples', 'difficulty']
+        for key in required_keys:
+            if key not in data:
+                return False
+        return True
+    
+    def to_dict(self, data: Any) -> Dict:
+        return data
+    
+    def from_dict(self, data: Dict) -> Any:
+        return data
+
+
+class SokobanGenerator(LevelGenerator):
+    def generate(self, difficulty: str = 'medium') -> Any:
+        import random
+        
+        levels = {
+            'easy': [
+                {
+                    'board': [
+                        [1, 1, 1, 1, 1, 1, 1],
+                        [1, 0, 0, 0, 0, 0, 1],
+                        [1, 0, 3, 0, 0, 0, 1],
+                        [1, 0, 0, 2, 4, 0, 1],
+                        [1, 0, 0, 0, 0, 0, 1],
+                        [1, 1, 1, 1, 1, 1, 1]
+                    ],
+                    'player_pos': (3, 3),
+                    'boxes': [(2, 2)],
+                    'targets': [(3, 4)]
+                },
+                {
+                    'board': [
+                        [1, 1, 1, 1, 1, 1, 1, 1],
+                        [1, 0, 0, 0, 0, 0, 0, 1],
+                        [1, 0, 2, 3, 0, 4, 0, 1],
+                        [1, 0, 0, 0, 0, 0, 0, 1],
+                        [1, 1, 1, 1, 1, 1, 1, 1]
+                    ],
+                    'player_pos': (2, 2),
+                    'boxes': [(2, 3)],
+                    'targets': [(2, 5)]
+                }
+            ],
+            'medium': [
+                {
+                    'board': [
+                        [1, 1, 1, 1, 1, 1, 1, 1],
+                        [1, 0, 0, 0, 0, 0, 0, 1],
+                        [1, 0, 0, 3, 0, 0, 0, 1],
+                        [1, 0, 0, 0, 0, 3, 0, 1],
+                        [1, 0, 4, 2, 4, 0, 0, 1],
+                        [1, 0, 0, 0, 0, 4, 0, 1],
+                        [1, 0, 0, 0, 0, 0, 0, 1],
+                        [1, 1, 1, 1, 1, 1, 1, 1]
+                    ],
+                    'player_pos': (4, 3),
+                    'boxes': [(2, 3), (3, 5)],
+                    'targets': [(4, 2), (4, 4), (5, 5)]
+                },
+                {
+                    'board': [
+                        [0, 1, 1, 1, 1, 1, 0],
+                        [1, 1, 0, 0, 0, 1, 1],
+                        [1, 0, 0, 3, 0, 0, 1],
+                        [1, 0, 3, 2, 3, 0, 1],
+                        [1, 0, 0, 4, 4, 4, 1],
+                        [1, 1, 0, 0, 0, 1, 1],
+                        [0, 1, 1, 1, 1, 1, 0]
+                    ],
+                    'player_pos': (3, 3),
+                    'boxes': [(2, 3), (3, 2), (3, 4)],
+                    'targets': [(4, 3), (4, 4), (4, 5)]
+                }
+            ],
+            'hard': [
+                {
+                    'board': [
+                        [1, 1, 1, 1, 1, 1, 1, 1, 1],
+                        [1, 0, 0, 0, 1, 0, 0, 0, 1],
+                        [1, 0, 3, 0, 0, 0, 3, 0, 1],
+                        [1, 0, 0, 0, 2, 0, 0, 0, 1],
+                        [1, 0, 3, 0, 0, 0, 3, 0, 1],
+                        [1, 0, 0, 0, 4, 4, 0, 0, 1],
+                        [1, 0, 0, 4, 4, 0, 0, 0, 1],
+                        [1, 0, 0, 0, 0, 0, 0, 0, 1],
+                        [1, 1, 1, 1, 1, 1, 1, 1, 1]
+                    ],
+                    'player_pos': (3, 4),
+                    'boxes': [(2, 2), (2, 6), (4, 2), (4, 6)],
+                    'targets': [(5, 4), (5, 5), (6, 3), (6, 4)]
+                },
+                {
+                    'board': [
+                        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+                        [1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+                        [1, 0, 1, 1, 0, 1, 1, 0, 0, 1],
+                        [1, 0, 1, 3, 0, 3, 1, 0, 0, 1],
+                        [1, 0, 0, 0, 2, 0, 0, 4, 0, 1],
+                        [1, 0, 1, 3, 0, 3, 1, 4, 0, 1],
+                        [1, 0, 1, 1, 0, 1, 1, 0, 0, 1],
+                        [1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+                        [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+                    ],
+                    'player_pos': (4, 4),
+                    'boxes': [(3, 3), (3, 5), (5, 3), (5, 5)],
+                    'targets': [(4, 7), (5, 7)]
+                }
+            ]
+        }
+        
+        level_list = levels.get(difficulty, levels['medium'])
+        selected_level = random.choice(level_list)
+        
+        return {
+            'board': selected_level['board'],
+            'player_pos': selected_level['player_pos'],
+            'boxes': selected_level['boxes'],
+            'targets': selected_level['targets']
+        }
+    
+    def validate(self, data: Any) -> bool:
+        if not isinstance(data, dict):
+            return False
+        required_keys = ['board', 'player_pos', 'boxes', 'targets']
+        for key in required_keys:
+            if key not in data:
+                return False
+        return True
+    
+    def to_dict(self, data: Any) -> Dict:
+        return data
+    
+    def from_dict(self, data: Dict) -> Any:
+        return data
+
+
 class LevelManager:
     _instance = None
     
@@ -305,7 +464,9 @@ class LevelManager:
             'sliding': SlidingPuzzleGenerator(),
             'memory': MemoryGameGenerator(),
             'connect': ConnectGameGenerator(),
-            'minesweeper': MinesweeperGenerator()
+            'minesweeper': MinesweeperGenerator(),
+            'snake': SnakeGenerator(),
+            'sokoban': SokobanGenerator()
         }
     
     def get_generator(self, game_type: str) -> Optional[LevelGenerator]:
