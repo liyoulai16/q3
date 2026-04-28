@@ -107,13 +107,7 @@ class SnakeGame(GameBase):
                 self.food_timer = pygame.time.get_ticks()
                 break
     
-    def handle_event(self, event):
-        for element in self.ui_elements:
-            element.handle_event(event)
-        
-        if self.menu_button.visible:
-            self.menu_button.handle_event(event)
-        
+    def _handle_game_event(self, event):
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_UP or event.key == pygame.K_w:
                 if self.direction != (0, 1):
@@ -129,31 +123,27 @@ class SnakeGame(GameBase):
                     self.next_direction = (1, 0)
         
         elif event.type == pygame.MOUSEBUTTONDOWN:
-            if not self.game_over and not self.is_paused:
-                mouse_pos = pygame.mouse.get_pos()
-                x = mouse_pos[0]
-                y = mouse_pos[1]
-                
-                head_x, head_y = self.snake[0]
-                head_pixel_x = self.board_offset_x + head_x * self.cell_size
-                head_pixel_y = self.board_offset_y + head_y * self.cell_size
-                
-                dx = x - (head_pixel_x + self.cell_size // 2)
-                dy = y - (head_pixel_y + self.cell_size // 2)
-                
-                if abs(dx) > abs(dy):
-                    if dx > 0 and self.direction != (-1, 0):
-                        self.next_direction = (1, 0)
-                    elif dx < 0 and self.direction != (1, 0):
-                        self.next_direction = (-1, 0)
-                else:
-                    if dy > 0 and self.direction != (0, -1):
-                        self.next_direction = (0, 1)
-                    elif dy < 0 and self.direction != (0, 1):
-                        self.next_direction = (0, -1)
-    
-    def _handle_game_event(self, event):
-        pass
+            mouse_pos = pygame.mouse.get_pos()
+            x = mouse_pos[0]
+            y = mouse_pos[1]
+            
+            head_x, head_y = self.snake[0]
+            head_pixel_x = self.board_offset_x + head_x * self.cell_size
+            head_pixel_y = self.board_offset_y + head_y * self.cell_size
+            
+            dx = x - (head_pixel_x + self.cell_size // 2)
+            dy = y - (head_pixel_y + self.cell_size // 2)
+            
+            if abs(dx) > abs(dy):
+                if dx > 0 and self.direction != (-1, 0):
+                    self.next_direction = (1, 0)
+                elif dx < 0 and self.direction != (1, 0):
+                    self.next_direction = (-1, 0)
+            else:
+                if dy > 0 and self.direction != (0, -1):
+                    self.next_direction = (0, 1)
+                elif dy < 0 and self.direction != (0, 1):
+                    self.next_direction = (0, -1)
     
     def update(self, dt):
         if not self.game_over and not self.is_paused:
