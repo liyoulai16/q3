@@ -26,6 +26,13 @@ class MemoryGame(GameBase):
         (255, 127, 80)
     ]
     
+    POKER_CARDS = [
+        'A♠', '2♠', '3♠', '4♠', '5♠', '6♠',
+        'A♥', '2♥', '3♥', '4♥', '5♥', '6♥',
+        'A♦', '2♦', '3♦', '4♦', '5♦', '6♦',
+        'A♣', '2♣', '3♣', '4♣', '5♣', '6♣'
+    ]
+    
     def __init__(self, game_engine):
         super().__init__(game_engine)
         self.cards = []
@@ -174,7 +181,15 @@ class MemoryGame(GameBase):
                     color = self.COLORS[color_idx]
                     pygame.draw.rect(self.screen, color, (x + 2, y + 2, self.card_size - 4, self.card_size - 4), border_radius=8)
                     
-                    text = resource_manager.render_text(str(card_value), 28, WHITE)
+                    poker_idx = (card_value - 1) % len(self.POKER_CARDS)
+                    poker_symbol = self.POKER_CARDS[poker_idx]
+                    
+                    if '♥' in poker_symbol or '♦' in poker_symbol:
+                        text_color = (200, 0, 0)
+                    else:
+                        text_color = BLACK
+                    
+                    text = resource_manager.render_text(poker_symbol, 28, text_color)
                     if text:
                         text_rect = text.get_rect(center=(x + self.card_size // 2, y + self.card_size // 2))
                         self.screen.blit(text, text_rect)

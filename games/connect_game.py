@@ -27,6 +27,11 @@ class ConnectGame(GameBase):
         (255, 215, 0)
     ]
     
+    FRUITS = [
+        '🍎', '🍊', '🍋', '🍌', '🍉', '🍇',
+        '🍓', '🍒', '🍑', '🍍', '🥝', '🥭'
+    ]
+    
     BREATHE_DURATION = 1500
     RIPPLE_COUNT = 3
     RIPPLE_INTERVAL = 300
@@ -253,7 +258,10 @@ class ConnectGame(GameBase):
                     
                     pygame.draw.rect(self.screen, color, (x + 4, y + 4, self.cell_size - 8, self.cell_size - 8), border_radius=8)
                     
-                    text = resource_manager.render_text(str(value), 28, WHITE)
+                    fruit_idx = (value - 1) % len(self.FRUITS)
+                    fruit_symbol = self.FRUITS[fruit_idx]
+                    
+                    text = resource_manager.render_text(fruit_symbol, 32, WHITE)
                     if text:
                         text_rect = text.get_rect(center=(x + self.cell_size // 2, y + self.cell_size // 2))
                         self.screen.blit(text, text_rect)

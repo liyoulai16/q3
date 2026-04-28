@@ -6,12 +6,19 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from game_base import GameBase
 from config import (SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, BLACK, GRAY, LIGHT_GRAY, 
-                    DARK_GRAY, BLUE, RED, GREEN, ACCENT_COLOR, BRIGHT_RED, PURE_RED,
+                    DARKER_GRAY, DARK_GRAY, BLUE, RED, GREEN, ACCENT_COLOR, BRIGHT_RED, PURE_RED,
                     BG_TOP_COLOR, BG_BOTTOM_COLOR)
 from resource_manager import resource_manager
 from game_engine import game_engine
+from ui_components import Button, Label, TextBox
 
 class MinesweeperGame(GameBase):
+    CUSTOM_MIN_ROWS = 5
+    CUSTOM_MAX_ROWS = 30
+    CUSTOM_MIN_COLS = 5
+    CUSTOM_MAX_COLS = 50
+    CUSTOM_MIN_MINES = 1
+    
     def __init__(self, game_engine):
         super().__init__(game_engine)
         self.board = []
@@ -26,8 +33,27 @@ class MinesweeperGame(GameBase):
         self.board_offset_y = 0
         self.game_lost = False
         self.first_click = True
+        self.is_custom_mode = False
+        self.custom_ui_initialized = False
+        self.custom_rows_input = None
+        self.custom_cols_input = None
+        self.custom_mines_input = None
+        self.custom_start_button = None
+        self.custom_cancel_button = None
+        self.custom_error_label = None
     
     def _load_level_data(self):
+        if game_engine.custom_config and game_engine.custom_config.get('is_custom', False):
+            self.is_custom_mode = True
+            self.game_lost = False
+            self.first_click = True
+            self._init_custom_ui()
+            self._hide_game_controls()
+            return
+        
+        self.is_custom_mode = False
+        self._show_game_controls()
+        
         if game_engine.current_level:
             level_data = game_engine.current_level.get('data', {})
             self.board = level_data.get('board', [])
@@ -50,6 +76,186 @@ class MinesweeperGame(GameBase):
         self.game_lost = False
         self.first_click = True
     
+    def _init_custom_ui(self):
+        if self.custom_ui_initialized:
+            return
+        
+        center_x = SCREEN_WIDTH // 2
+        center_y = SCREEN_HEIGHT // 2
+        
+        input_width = 80
+        input_height = 40
+        label_width = 120
+        button_width = 100
+        button_height = 50
+        
+        row_y = center_y - 80
+        col_y = center_y - 20
+        mines_y = center_y + 40
+        
+        self.custom_rows_label = Label(
+            x=center_x - label_width - 10, y=row_y, width=label_width, height=input_height,
+            text="行数:", font_size=24, center=False
+        )
+        self.ui_elements.append(self.custom_rows_label)
+        
+        self.custom_rows_input = TextBox(
+            x=center_x, y=row_y, width=input_width, height=input_height,
+            placeholder="10", font_size=24
+        )
+        self.custom_rows_input.set_text("10")
+        self.ui_elements.append(self.custom_rows_input)
+        
+        self.custom_cols_label = Label(
+            x=center_x - label_width - 10, y=col_y, width=label_width, height=input_height,
+            text="列数:", font_size=24, center=False
+        )
+        self.ui_elements.append(self.custom_cols_label)
+        
+        self.custom_cols_input = TextBox(
+            x=center_x, y=col_y, width=input_width, height=input_height,
+            placeholder="10", font_size=24
+        )
+        self.custom_cols_input.set_text("10")
+        self.ui_elements.append(self.custom_cols_input)
+        
+        self.custom_mines_label = Label(
+            x=center_x - label_width - 10, y=mines_y, width=label_width, height=input_height,
+            text="地雷数:", font_size=24, center=False
+        )
+        self.ui_elements.append(self.custom_mines_label)
+        
+        self.custom_mines_input = TextBox(
+            x=center_x, y=mines_y, width=input_width, height=input_height,
+            placeholder="15", font_size=24
+        )
+        self.custom_mines_input.set_text("15")
+        self.ui_elements.append(self.custom_mines_input)
+        
+        self.custom_start_button = Button(
+            x=center_x - button_width - 30, y=center_y + 100, width=button_width, height=button_height,
+            text="开始游戏", on_click=self._on_custom_start_click,
+            color=GREEN, hover_color=(80, 255, 80)
+        )
+        self.ui_elements.append(self.custom_start_button)
+        
+        self.custom_cancel_button = Button(
+            x=center_x + 30, y=center_y + 100, width=button_width, height=button_height,
+            text="取消", on_click=self._on_custom_cancel_click
+        )
+        self.ui_elements.append(self.custom_cancel_button)
+        
+        self.custom_error_label = Label(
+            x=center_x - 200, y=center_y + 160, width=400, height=40,
+            text="", font_size=20, text_color=PURE_RED
+        )
+        self.ui_elements.append(self.custom_error_label)
+        
+        self.custom_ui_initialized = True
+    
+    def _hide_game_controls(self):
+        for element in self.ui_elements:
+            if element in [self.back_button, self.hint_button, self.time_label, 
+                           self.score_label, self.restart_button]:
+                element.visible = False
+    
+    def _show_game_controls(self):
+        self.back_button.visible = True
+        self.hint_button.visible = True
+        self.time_label.visible = True
+        self.score_label.visible = True
+        self.restart_button.visible = True
+        
+        for element in self.ui_elements:
+            if element in [self.custom_rows_input, self.custom_cols_input, 
+                           self.custom_mines_input, self.custom_start_button, 
+                           self.custom_cancel_button, self.custom_error_label]:
+                element.visible = False
+    
+    def _on_custom_start_click(self):
+        try:
+            rows = int(self.custom_rows_input.get_text())
+            cols = int(self.custom_cols_input.get_text())
+            mines = int(self.custom_mines_input.get_text())
+            
+            if rows < self.CUSTOM_MIN_ROWS or rows > self.CUSTOM_MAX_ROWS:
+                self.custom_error_label.text = f"行数必须在 {self.CUSTOM_MIN_ROWS}-{self.CUSTOM_MAX_ROWS} 之间"
+                return
+            
+            if cols < self.CUSTOM_MIN_COLS or cols > self.CUSTOM_MAX_COLS:
+                self.custom_error_label.text = f"列数必须在 {self.CUSTOM_MIN_COLS}-{self.CUSTOM_MAX_COLS} 之间"
+                return
+            
+            max_mines = rows * cols - 9
+            if mines < self.CUSTOM_MIN_MINES or mines > max_mines:
+                self.custom_error_label.text = f"地雷数必须在 {self.CUSTOM_MIN_MINES}-{max_mines} 之间"
+                return
+            
+            self.custom_error_label.text = ""
+            self._create_custom_game(rows, cols, mines)
+            
+        except ValueError:
+            self.custom_error_label.text = "请输入有效的数字"
+    
+    def _on_custom_cancel_click(self):
+        game_engine.custom_config = None
+        self.game_engine.change_state('level_select')
+    
+    def _create_custom_game(self, rows, cols, mine_count):
+        import random
+        
+        self.rows = rows
+        self.cols = cols
+        self.mine_count = mine_count
+        
+        self.board = [[0 for _ in range(cols)] for _ in range(rows)]
+        self.revealed = [[False for _ in range(cols)] for _ in range(rows)]
+        self.flagged = [[False for _ in range(cols)] for _ in range(rows)]
+        self.flag_count = 0
+        
+        mine_positions = set()
+        while len(mine_positions) < mine_count:
+            r = random.randint(0, rows - 1)
+            c = random.randint(0, cols - 1)
+            mine_positions.add((r, c))
+        
+        for r, c in mine_positions:
+            self.board[r][c] = -1
+        
+        for r in range(rows):
+            for c in range(cols):
+                if self.board[r][c] == -1:
+                    continue
+                count = 0
+                for dr in [-1, 0, 1]:
+                    for dc in [-1, 0, 1]:
+                        if dr == 0 and dc == 0:
+                            continue
+                        nr, nc = r + dr, c + dc
+                        if 0 <= nr < rows and 0 <= nc < cols:
+                            if self.board[nr][nc] == -1:
+                                count += 1
+                self.board[r][c] = count
+        
+        self._calculate_cell_size()
+        self.game_lost = False
+        self.first_click = True
+        self.is_custom_mode = False
+        
+        self._show_game_controls()
+        self.game_over = False
+        self.is_paused = False
+        self.score = 0
+        self.start_time = pygame.time.get_ticks()
+        self.elapsed_time = 0
+        self.menu_button.visible = False
+        self.hints_remaining = self.MAX_HINTS
+        self.hint_active = False
+        self.hint_data = None
+        self.hint_timer = 0
+        self.hint_button.enabled = True
+        self._update_hint_button_text()
+    
     def _calculate_cell_size(self):
         max_board_width = SCREEN_WIDTH - 100
         max_board_height = SCREEN_HEIGHT - 200
@@ -67,6 +273,9 @@ class MinesweeperGame(GameBase):
         self.board_offset_y = (SCREEN_HEIGHT - board_height) // 2 + 20
     
     def _handle_game_event(self, event):
+        if self.is_custom_mode:
+            return
+        
         if event.type == pygame.MOUSEBUTTONDOWN:
             mouse_pos = pygame.mouse.get_pos()
             col = (mouse_pos[0] - self.board_offset_x) // self.cell_size
@@ -275,7 +484,7 @@ class MinesweeperGame(GameBase):
                     if cell_value == -1:
                         pygame.draw.rect(self.screen, (255, 100, 100), (x, y, self.cell_size, self.cell_size))
                     else:
-                        pygame.draw.rect(self.screen, LIGHT_GRAY, (x, y, self.cell_size, self.cell_size))
+                        pygame.draw.rect(self.screen, DARKER_GRAY, (x, y, self.cell_size, self.cell_size))
                 else:
                     if is_hint:
                         hint_color = (255, 255, 150)
@@ -337,8 +546,27 @@ class MinesweeperGame(GameBase):
         )
         pygame.draw.rect(self.screen, DARK_GRAY, border_rect, 2)
     
+    def _render_custom_ui(self):
+        title_text = resource_manager.render_text("自定义扫雷游戏", 36, ACCENT_COLOR)
+        if title_text:
+            text_rect = title_text.get_rect(center=(SCREEN_WIDTH // 2, 100))
+            self.screen.blit(title_text, text_rect)
+        
+        hint_text = resource_manager.render_text(f"行数范围: {self.CUSTOM_MIN_ROWS}-{self.CUSTOM_MAX_ROWS} | 列数范围: {self.CUSTOM_MIN_COLS}-{self.CUSTOM_MAX_COLS}", 16, GRAY)
+        if hint_text:
+            text_rect = hint_text.get_rect(center=(SCREEN_WIDTH // 2, 150))
+            self.screen.blit(hint_text, text_rect)
+        
+        for element in self.ui_elements:
+            element.render(self.screen)
+    
     def render(self):
         resource_manager.draw_gradient_background(self.screen, BG_TOP_COLOR, BG_BOTTOM_COLOR)
+        
+        if self.is_custom_mode:
+            self._draw_game_background_decoration()
+            self._render_custom_ui()
+            return
         
         self._draw_game_background_decoration()
         
@@ -390,13 +618,16 @@ class MinesweeperGame(GameBase):
         self.menu_button.visible = True
     
     def update(self, dt):
-        self._update_time()
-        
         for element in self.ui_elements:
             element.update(dt)
         
         if self.menu_button.visible:
             self.menu_button.update(dt)
+        
+        if self.is_custom_mode:
+            return
+        
+        self._update_time()
         
         if not self.game_over and not self.game_lost:
             if self._check_win():

@@ -20,6 +20,7 @@ class LevelSelect(GameState):
         self.ui_elements = []
         self.level_buttons = []
         self.selected_game = None
+        self.custom_minesweeper_button = None
         self._init_ui()
     
     def _init_ui(self):
@@ -46,6 +47,15 @@ class LevelSelect(GameState):
             text="", font_size=18, text_color=GRAY
         )
         self.ui_elements.append(self.desc_label)
+        
+        self.custom_minesweeper_button = Button(
+            x=SCREEN_WIDTH // 2 - 80, y=450, width=160, height=50,
+            text="自定义地图", on_click=self._on_custom_minesweeper_click,
+            color=(100, 150, 100),
+            hover_color=(120, 180, 120),
+            visible=False
+        )
+        self.ui_elements.append(self.custom_minesweeper_button)
     
     def _init_level_buttons(self):
         for btn in self.level_buttons:
@@ -55,6 +65,9 @@ class LevelSelect(GameState):
         
         if not self.selected_game:
             return
+        
+        if self.custom_minesweeper_button:
+            self.custom_minesweeper_button.visible = (self.selected_game == 'minesweeper')
         
         levels = level_manager.get_levels(self.selected_game, is_custom=False)
         
@@ -111,6 +124,7 @@ class LevelSelect(GameState):
         
         if level_index < len(levels):
             game_engine.set_level(levels[level_index])
+            game_engine.custom_config = None
             
             game_state_map = {
                 'sudoku': 'sudoku',
@@ -123,6 +137,11 @@ class LevelSelect(GameState):
             state_name = game_state_map.get(self.selected_game)
             if state_name:
                 self.game_engine.change_state(state_name)
+    
+    def _on_custom_minesweeper_click(self):
+        game_engine.current_level = None
+        game_engine.custom_config = {'is_custom': True}
+        self.game_engine.change_state('minesweeper')
     
     def handle_event(self, event):
         for element in self.ui_elements:
