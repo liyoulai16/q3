@@ -4,6 +4,7 @@ import glob
 import sys
 from typing import Dict, Any, Optional, List, Tuple
 from config import ASSETS_DIR, FONT_CONFIG, SCREEN_WIDTH, SCREEN_HEIGHT
+from particles import particle_system
 
 
 class ResourceManager:
@@ -379,6 +380,8 @@ class ResourceManager:
             g = int(top_color[1] + (bottom_color[1] - top_color[1]) * ratio)
             b = int(top_color[2] + (bottom_color[2] - top_color[2]) * ratio)
             pygame.draw.line(screen, (r, g, b), (0, y), (SCREEN_WIDTH, y))
+        
+        particle_system.render(screen)
     
     def draw_gradient_rect(self, screen: pygame.Surface, rect: pygame.Rect,
                            top_color: Tuple[int, int, int],

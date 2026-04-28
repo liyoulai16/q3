@@ -41,6 +41,9 @@ class MinesweeperGame(GameBase):
         self.custom_start_button = None
         self.custom_cancel_button = None
         self.custom_error_label = None
+        self.custom_rows_label = None
+        self.custom_cols_label = None
+        self.custom_mines_label = None
     
     def _load_level_data(self):
         if game_engine.custom_config and game_engine.custom_config.get('is_custom', False):
@@ -166,12 +169,18 @@ class MinesweeperGame(GameBase):
         self.score_label.visible = True
         self.restart_button.visible = True
         
+        custom_ui_elements = [
+            self.custom_rows_input, self.custom_cols_input, 
+            self.custom_mines_input, self.custom_start_button, 
+            self.custom_cancel_button, self.custom_error_label,
+            self.custom_rows_label, self.custom_cols_label, 
+            self.custom_mines_label
+        ]
+        
+        custom_ui_elements = [e for e in custom_ui_elements if e is not None]
+        
         for element in self.ui_elements:
-            if element in [self.custom_rows_input, self.custom_cols_input, 
-                           self.custom_mines_input, self.custom_start_button, 
-                           self.custom_cancel_button, self.custom_error_label,
-                           self.custom_rows_label, self.custom_cols_label, 
-                           self.custom_mines_label]:
+            if element in custom_ui_elements:
                 element.visible = False
     
     def _on_custom_start_click(self):
