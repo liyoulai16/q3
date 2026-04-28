@@ -26,12 +26,14 @@ class MemoryGame(GameBase):
         (255, 127, 80)
     ]
     
-    POKER_CARDS = [
-        'A♠', '2♠', '3♠', '4♠', '5♠', '6♠',
-        'A♥', '2♥', '3♥', '4♥', '5♥', '6♥',
-        'A♦', '2♦', '3♦', '4♦', '5♦', '6♦',
-        'A♣', '2♣', '3♣', '4♣', '5♣', '6♣'
+    POKER_SUITS = [
+        {'name': 'spade', 'color': BLACK},
+        {'name': 'heart', 'color': (200, 0, 0)},
+        {'name': 'diamond', 'color': (200, 0, 0)},
+        {'name': 'club', 'color': BLACK}
     ]
+    
+    POKER_VALUES = ['A', '2', '3', '4', '5', '6']
     
     def __init__(self, game_engine):
         super().__init__(game_engine)
@@ -177,22 +179,7 @@ class MemoryGame(GameBase):
                     pygame.draw.rect(self.screen, GREEN, (x + 2, y + 2, self.card_size - 4, self.card_size - 4), border_radius=8)
                 elif self.revealed[idx]:
                     card_value = self.cards[idx]
-                    color_idx = (card_value - 1) % len(self.COLORS)
-                    color = self.COLORS[color_idx]
-                    pygame.draw.rect(self.screen, color, (x + 2, y + 2, self.card_size - 4, self.card_size - 4), border_radius=8)
-                    
-                    poker_idx = (card_value - 1) % len(self.POKER_CARDS)
-                    poker_symbol = self.POKER_CARDS[poker_idx]
-                    
-                    if '♥' in poker_symbol or '♦' in poker_symbol:
-                        text_color = (200, 0, 0)
-                    else:
-                        text_color = BLACK
-                    
-                    text = resource_manager.render_text(poker_symbol, 28, text_color)
-                    if text:
-                        text_rect = text.get_rect(center=(x + self.card_size // 2, y + self.card_size // 2))
-                        self.screen.blit(text, text_rect)
+                    self._draw_poker_card(x, y, card_value, self.card_size)
                 else:
                     if is_hint:
                         hint_color = (255, 255, 150)
@@ -215,3 +202,97 @@ class MemoryGame(GameBase):
         matched_text = resource_manager.render_text(f"已配对: {self.match_count}/{self.pairs}", 24, DARK_GRAY)
         if matched_text:
             self.screen.blit(matched_text, (self.board_offset_x, self.board_offset_y - 70))
+    
+    def _draw_poker_card(self, x, y, card_value, size):
+        padding = 2
+        card_x = x + padding
+        card_y = y + padding
+        card_w = size - padding * 2
+        card_h = size - padding * 2
+        
+        color_idx = (card_value - 1) % len(self.COLORS)
+        bg_color = self.COLORS[color_idx]
+        
+        pygame.draw.rect(self.screen, WHITE, (card_x, card_y, card_w, card_h), border_radius=8)
+        pygame.draw.rect(self.screen, bg_color, (card_x + 2, card_y + 2, card_w - 4, card_h - 4), border_radius=6)
+        pygame.draw.rect(self.screen, DARK_GRAY, (card_x, card_y, card_w, card_h), 2, border_radius=8)
+        
+        total_pokers = len(self.POKER_SUITS) * len(self.POKER_VALUES)
+        poker_idx = (card_value - 1) % total_pokers
+        suit_idx = poker_idx // len(self.POKER_VALUES)
+        value_idx = poker_idx % len(self.POKER_VALUES)
+        
+        suit = self.POKER_SUITS[suit_idx]
+        value = self.POKER_VALUES[value_idx]
+        suit_color = suit['color']
+        suit_name = suit['name']
+        
+        cx = card_x + card_w // 2
+        cy = card_y + card_h // 2
+        suit_radius = card_w // 5
+        value_font_size = card_w // 5
+        
+        self._draw_suit_symbol(cx, cy, suit_name, suit_color, suit_radius)
+        
+        top_left_x = card_x + 6
+        top_left_y = card_y + 6
+        value_text = resource_manager.render_text(value, value_font_size, suit_color)
+        if value_text:
+            self.screen.blit(value_text, (top_left_x, top_left_y))
+            small_suit_radius = suit_radius // 2
+            small_suit_y = top_left_y + value_font_size + 2
+            self._draw_suit_symbol(top_left_x + small_suit_radius, small_suit_y + small_suit_radius, suit_name, suit_color, small_suit_radius)
+        
+        bottom_right_x = card_x + card_w - 6
+        bottom_right_y = card_y + card_h - 6
+        if value_text:
+            value_w = value_text.get_width()
+            value_h = value_text.get_height()
+            self.screen.blit(value_text, (bottom_right_x - value_w, bottom_right_y - value_h))
+            small_suit_radius = suit_radius // 2
+            small_suit_y = bottom_right_y - value_h - small_suit_radius * 2 - 2
+            self._draw_suit_symbol(bottom_right_x - small_suit_radius, small_suit_y + small_suit_radius, suit_name, suit_color, small_suit_radius)
+    
+    def _draw_suit_symbol(self, cx, cy, suit_name, color, radius):
+        if suit_name == 'spade':
+            points = [
+                (cx, cy - radius),
+                (cx + radius, cy),
+                (cx + radius // 2, cy + radius // 2),
+                (cx, cy + radius),
+                (cx - radius // 2, cy + radius // 2),
+                (cx - radius, cy)
+            ]
+            pygame.draw.polygon(self.screen, color, points)
+            pygame.draw.rect(self.screen, color, (cx - radius // 4, cy + radius // 3, radius // 2, radius // 2))
+        
+        elif suit_name == 'heart':
+            left_x = cx - radius // 2
+            right_x = cx + radius // 2
+            top_y = cy - radius // 2
+            bottom_y = cy + radius
+            
+            pygame.draw.circle(self.screen, color, (left_x, top_y), radius // 2)
+            pygame.draw.circle(self.screen, color, (right_x, top_y), radius // 2)
+            
+            points = [
+                (cx - radius, top_y),
+                (cx, bottom_y),
+                (cx + radius, top_y)
+            ]
+            pygame.draw.polygon(self.screen, color, points)
+        
+        elif suit_name == 'diamond':
+            points = [
+                (cx, cy - radius),
+                (cx + radius, cy),
+                (cx, cy + radius),
+                (cx - radius, cy)
+            ]
+            pygame.draw.polygon(self.screen, color, points)
+        
+        elif suit_name == 'club':
+            pygame.draw.circle(self.screen, color, (cx, cy - radius // 3), radius // 2)
+            pygame.draw.circle(self.screen, color, (cx - radius // 2, cy + radius // 4), radius // 2)
+            pygame.draw.circle(self.screen, color, (cx + radius // 2, cy + radius // 4), radius // 2)
+            pygame.draw.rect(self.screen, color, (cx - radius // 6, cy, radius // 3, radius // 2))
