@@ -112,7 +112,9 @@ class GameSelect(GameState):
             'sliding': '滑动数字拼图',
             'memory': '记忆翻牌配对',
             'connect': '连连看消除',
-            'minesweeper': '经典扫雷游戏'
+            'minesweeper': '经典扫雷游戏',
+            'snake': '经典贪吃蛇游戏',
+            'sokoban': '推箱子益智游戏'
         }
         
         game_key = None

@@ -131,7 +131,9 @@ class LevelSelect(GameState):
                 'sliding': 'sliding',
                 'memory': 'memory',
                 'connect': 'connect',
-                'minesweeper': 'minesweeper'
+                'minesweeper': 'minesweeper',
+                'snake': 'snake',
+                'sokoban': 'sokoban'
             }
             
             state_name = game_state_map.get(self.selected_game)
@@ -192,7 +194,9 @@ class LevelSelect(GameState):
                 'sliding': '点击数字或使用方向键移动，将数字按顺序排列',
                 'memory': '点击卡片翻牌配对，找出所有相同的卡片',
                 'connect': '点击相同图案连接消除，用最少的步数清除所有图案',
-                'minesweeper': '左键点击揭开格子，右键标记地雷，找出所有地雷位置'
+                'minesweeper': '左键点击揭开格子，右键标记地雷，找出所有地雷位置',
+                'snake': '方向键或WASD控制蛇的移动，吃到目标数量的苹果即可通关',
+                'sokoban': '方向键或WASD移动角色，将所有箱子推到目标位置'
             }
             self.desc_label.text = game_descriptions.get(self.selected_game, '')
             
