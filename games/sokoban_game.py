@@ -121,7 +121,13 @@ class SokobanGame(GameBase):
         self.board_offset_x = (SCREEN_WIDTH - board_pixel_width) // 2
         self.board_offset_y = (SCREEN_HEIGHT - board_pixel_height) // 2
     
-    def _handle_game_event(self, event):
+    def handle_event(self, event):
+        for element in self.ui_elements:
+            element.handle_event(event)
+        
+        if self.menu_button.visible:
+            self.menu_button.handle_event(event)
+        
         if self.animating:
             return
         
@@ -144,32 +150,36 @@ class SokobanGame(GameBase):
                 self._try_move(direction)
         
         elif event.type == pygame.MOUSEBUTTONDOWN:
-            mouse_pos = pygame.mouse.get_pos()
-            x = mouse_pos[0]
-            y = mouse_pos[1]
-            
-            player_row, player_col = self.player_pos
-            player_pixel_x = self.board_offset_x + player_col * self.cell_size + self.cell_size // 2
-            player_pixel_y = self.board_offset_y + player_row * self.cell_size + self.cell_size // 2
-            
-            dx = x - player_pixel_x
-            dy = y - player_pixel_y
-            
-            if abs(dx) > self.cell_size or abs(dy) > self.cell_size:
-                direction = None
-                if abs(dx) > abs(dy):
-                    if dx > 0:
-                        direction = (0, 1)
-                    else:
-                        direction = (0, -1)
-                else:
-                    if dy > 0:
-                        direction = (1, 0)
-                    else:
-                        direction = (-1, 0)
+            if not self.game_over and not self.is_paused:
+                mouse_pos = pygame.mouse.get_pos()
+                x = mouse_pos[0]
+                y = mouse_pos[1]
                 
-                if direction:
-                    self._try_move(direction)
+                player_row, player_col = self.player_pos
+                player_pixel_x = self.board_offset_x + player_col * self.cell_size + self.cell_size // 2
+                player_pixel_y = self.board_offset_y + player_row * self.cell_size + self.cell_size // 2
+                
+                dx = x - player_pixel_x
+                dy = y - player_pixel_y
+                
+                if abs(dx) > self.cell_size or abs(dy) > self.cell_size:
+                    direction = None
+                    if abs(dx) > abs(dy):
+                        if dx > 0:
+                            direction = (0, 1)
+                        else:
+                            direction = (0, -1)
+                    else:
+                        if dy > 0:
+                            direction = (1, 0)
+                        else:
+                            direction = (-1, 0)
+                    
+                    if direction:
+                        self._try_move(direction)
+    
+    def _handle_game_event(self, event):
+        pass
     
     def _try_move(self, direction):
         d_row, d_col = direction
