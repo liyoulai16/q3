@@ -33,6 +33,7 @@ class GameEngine:
         self.state_manager = StateManager()
         self.current_player_id: Optional[int] = None
         self.current_level: Optional[dict] = None
+        self.custom_config: Optional[dict] = None
         
         self._db_initialized = False
     
